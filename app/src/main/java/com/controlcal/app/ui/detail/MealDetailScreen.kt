@@ -45,7 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,7 +63,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.controlcal.app.R
+import com.controlcal.app.ui.components.CaloCard
+import com.controlcal.app.ui.components.CaloNeutralButton
+import com.controlcal.app.ui.components.CaloPrimaryButton
 import com.controlcal.app.ui.feedback.HandleFeedbackEvents
+import com.controlcal.app.ui.theme.CaloShapes
+import com.controlcal.app.ui.theme.CaloSpacing
+import com.controlcal.app.ui.theme.CaloTextStyles
+import com.controlcal.app.ui.theme.CaloTheme
 import com.controlcal.core.model.MealEntry
 import com.controlcal.core.model.NutrientTotals
 import com.controlcal.core.model.Product
@@ -159,10 +168,18 @@ fun MealDetailScreen(
     onConfirmSaveAsMeal: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val colors = CaloTheme.colors
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = colors.bg,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = colors.bg,
+                    titleContentColor = colors.ink,
+                    navigationIconContentColor = colors.ink,
+                    actionIconContentColor = colors.ink,
+                ),
                 title = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -292,23 +309,23 @@ fun MealDetailScreen(
         },
         bottomBar = {
             Surface(
-                tonalElevation = 3.dp,
+                color = colors.surfaceRaised,
                 shadowElevation = 8.dp,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(CaloSpacing.Space4),
+                    horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space3),
                 ) {
-                    OutlinedButton(
+                    CaloNeutralButton(
                         onClick = onOpenAddQuickCaloriesDialog,
                         modifier = Modifier.weight(1f),
                     ) {
                         Text(text = stringResource(R.string.meal_detail_add_quick_calories_action))
                     }
-                    Button(
+                    CaloPrimaryButton(
                         onClick = onNavigateToAddFood,
                         modifier = Modifier.weight(1f),
                     ) {
@@ -544,42 +561,49 @@ private fun MealNutritionSummaryCard(
     totals: NutrientTotals,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    val colors = CaloTheme.colors
+    CaloCard(modifier = modifier) {
+        Row(
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space1),
+        ) {
             Text(
-                text = "${NumberFormatHelper.formatDecimal(totals.kcal)} ${stringResource(R.string.daily_panel_kcal_label)}",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                text = NumberFormatHelper.formatDecimal(totals.kcal),
+                style = CaloTextStyles.MetricL,
+                color = colors.ink,
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                MacroSummaryBadge(
-                    label = stringResource(R.string.daily_panel_protein_label),
-                    value = totals.protein,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                MacroSummaryBadge(
-                    label = stringResource(R.string.daily_panel_carbs_label),
-                    value = totals.carbs,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                MacroSummaryBadge(
-                    label = stringResource(R.string.daily_panel_fat_label),
-                    value = totals.fat,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Text(
+                text = stringResource(R.string.daily_panel_kcal_label),
+                style = CaloTextStyles.Caption,
+                color = colors.inkMuted,
+                modifier = Modifier.padding(bottom = 5.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(CaloSpacing.Space3))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            MacroSummaryBadge(
+                label = stringResource(R.string.daily_panel_protein_label),
+                value = totals.protein,
+                dotColor = colors.protein,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(CaloSpacing.Space2))
+            MacroSummaryBadge(
+                label = stringResource(R.string.daily_panel_carbs_label),
+                value = totals.carbs,
+                dotColor = colors.carbs,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(CaloSpacing.Space2))
+            MacroSummaryBadge(
+                label = stringResource(R.string.daily_panel_fat_label),
+                value = totals.fat,
+                dotColor = colors.fat,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
@@ -588,18 +612,32 @@ private fun MealNutritionSummaryCard(
 private fun MacroSummaryBadge(
     label: String,
     value: Double,
+    dotColor: androidx.compose.ui.graphics.Color,
     modifier: Modifier = Modifier,
 ) {
+    val colors = CaloTheme.colors
     Column(modifier = modifier) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.outline,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+            Text(
+                text = label,
+                style = CaloTextStyles.Caption,
+                color = colors.inkMuted,
+            )
+        }
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = "${NumberFormatHelper.formatDecimal(value)} g",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            style = CaloTextStyles.MetricM,
+            color = colors.ink,
         )
     }
 }
@@ -613,9 +651,11 @@ private fun MealDetailEntryRow(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedCard(
+    val colors = CaloTheme.colors
+    Card(
         modifier = modifier
             .fillMaxWidth()
+            .clip(CaloShapes.Card)
             .then(
                 if (item.isQuickCalories) {
                     Modifier.clickable(role = Role.Button, onClick = onEditClick)
@@ -623,14 +663,10 @@ private fun MealDetailEntryRow(
                     Modifier
                 }
             ),
-        shape = RoundedCornerShape(12.dp),
-        colors = if (item.isTare) {
-            CardDefaults.outlinedCardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.25f),
-            )
-        } else {
-            CardDefaults.outlinedCardColors()
-        },
+        shape = CaloShapes.Card,
+        colors = CardDefaults.cardColors(
+            containerColor = if (item.isTare) colors.brandSoft else colors.surface,
+        ),
     ) {
         Row(
             modifier = Modifier

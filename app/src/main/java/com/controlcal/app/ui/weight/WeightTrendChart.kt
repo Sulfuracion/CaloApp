@@ -48,6 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.controlcal.app.R
+import com.controlcal.app.ui.theme.CaloShapes
+import com.controlcal.app.ui.theme.CaloSpacing
+import com.controlcal.app.ui.theme.CaloTextStyles
+import com.controlcal.app.ui.theme.CaloTheme
 import com.controlcal.core.nutrition.NumberFormatHelper
 import com.controlcal.core.tdee.WeightTrendPoint
 import com.controlcal.core.weight.WeightPlotPoint
@@ -78,22 +82,23 @@ fun WeightTrendChart(
     isWeeklyAggregated: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val colors = CaloTheme.colors
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = CaloShapes.Card,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = colors.surface,
         ),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(CaloSpacing.Space5),
         ) {
             Text(
                 text = stringResource(R.string.weight_chart_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = CaloTextStyles.TitleM,
+                color = colors.ink,
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -170,6 +175,7 @@ fun WeightTrendChart(
 
 @Composable
 private fun ChartLegend(isWeeklyAggregated: Boolean) {
+    val colors = CaloTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -179,7 +185,7 @@ private fun ChartLegend(isWeeklyAggregated: Boolean) {
         Box(
             modifier = Modifier
                 .size(10.dp)
-                .background(MaterialTheme.colorScheme.tertiary, CircleShape)
+                .background(colors.inkMuted, CircleShape)
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
@@ -188,8 +194,8 @@ private fun ChartLegend(isWeeklyAggregated: Boolean) {
             } else {
                 stringResource(R.string.weight_chart_legend_weigh_in)
             },
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = CaloTextStyles.Caption,
+            color = colors.inkMuted,
         )
 
         Spacer(modifier = Modifier.width(24.dp))
@@ -200,15 +206,15 @@ private fun ChartLegend(isWeeklyAggregated: Boolean) {
                 .width(18.dp)
                 .height(3.dp)
                 .background(
-                    MaterialTheme.colorScheme.primary,
+                    colors.weight,
                     RoundedCornerShape(1.5.dp)
                 )
         )
         Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = stringResource(R.string.weight_chart_legend_trend),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = CaloTextStyles.Caption,
+            color = colors.inkMuted,
         )
     }
 }
@@ -224,13 +230,14 @@ private fun ChartCanvasWithScrubber(
     val textMeasurer = rememberTextMeasurer()
     var selectedPointIndex by remember { mutableStateOf<Int?>(null) }
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val primaryContainerColor = MaterialTheme.colorScheme.primaryContainer
-    val onPrimaryContainerColor = MaterialTheme.colorScheme.onPrimaryContainer
-    val tertiaryColor = MaterialTheme.colorScheme.tertiary
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val outlineVariantColor = MaterialTheme.colorScheme.outlineVariant
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    val caloColors = CaloTheme.colors
+    val primaryColor = caloColors.weight
+    val primaryContainerColor = caloColors.surface2
+    val onPrimaryContainerColor = caloColors.ink
+    val tertiaryColor = caloColors.inkMuted
+    val onSurfaceColor = caloColors.ink
+    val outlineVariantColor = caloColors.outline
+    val surfaceColor = caloColors.surface
     val axisLabelStyle = MaterialTheme.typography.labelSmall.copy(
         color = onSurfaceColor.copy(alpha = 0.6f),
     )

@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.controlcal.app.ui.about.AboutScreen
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
     private val recipeEditorViewModel: com.controlcal.app.ui.recipes.editor.RecipeEditorViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {

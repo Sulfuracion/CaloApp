@@ -630,11 +630,12 @@ class DailyPanelViewModelTest {
 
     @Test
     fun onDateSelected_updatesSelectedDateAndLoadsData() = runTest {
-        val targetDate = LocalDate.of(2026, 11, 20)
+        val today = viewModel.uiState.value.today
+        val targetDate = today.minusDays(5)
         fakeMealEntryRepository.insert(
             MealEntry(
                 id = 1L,
-                date = "2026-11-20",
+                date = targetDate.toString(),
                 meal = DefaultMealIds.DINNER,
                 productId = testProduct.id,
                 productName = testProduct.name,
@@ -679,7 +680,8 @@ class DailyPanelViewModelTest {
 
     @Test
     fun onSelectToday_returnsBackToToday() = runTest {
-        val targetDate = LocalDate.of(2026, 11, 20)
+        val today = viewModel.uiState.value.today
+        val targetDate = today.minusDays(5)
         viewModel.onDateSelected(targetDate)
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.isToday)

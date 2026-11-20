@@ -1,89 +1,139 @@
 package com.controlcal.app.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.dp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryDark,
-    onPrimary = OnPrimaryDark,
-    primaryContainer = PrimaryContainerDark,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryDark,
-    onSecondary = OnSecondaryDark,
-    secondaryContainer = SecondaryContainerDark,
-    onSecondaryContainer = OnSecondaryContainerDark,
-    tertiary = TertiaryDark,
-    onTertiary = OnTertiaryDark,
-    tertiaryContainer = TertiaryContainerDark,
-    onTertiaryContainer = OnTertiaryContainerDark,
-    error = ErrorDark,
-    onError = OnErrorDark,
-    errorContainer = ErrorContainerDark,
-    onErrorContainer = OnErrorContainerDark,
-    background = BackgroundDark,
-    onBackground = OnBackgroundDark,
-    surface = SurfaceDark,
-    onSurface = OnSurfaceDark,
-    surfaceVariant = SurfaceVariantDark,
-    onSurfaceVariant = OnSurfaceVariantDark,
-    outline = OutlineDark,
-    outlineVariant = OutlineVariantDark,
+object CaloShapes {
+    val Card = RoundedCornerShape(26.dp)
+    val Block = RoundedCornerShape(16.dp)
+    val Bar = RoundedCornerShape(10.dp)
+    val Pill = CircleShape
+}
+
+object CaloSpacing {
+    val Space1 = 4.dp
+    val Space2 = 8.dp
+    val Space3 = 12.dp
+    val Space4 = 16.dp
+    val Space5 = 20.dp
+    val Space6 = 24.dp
+    val Space8 = 32.dp
+    val Space12 = 48.dp
+}
+
+private val MaterialShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(26.dp),
+    extraLarge = RoundedCornerShape(26.dp),
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = PrimaryLight,
-    onPrimary = OnPrimaryLight,
-    primaryContainer = PrimaryContainerLight,
-    onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    secondaryContainer = SecondaryContainerLight,
-    onSecondaryContainer = OnSecondaryContainerLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
-    tertiaryContainer = TertiaryContainerLight,
-    onTertiaryContainer = OnTertiaryContainerLight,
-    error = ErrorLight,
-    onError = OnErrorLight,
-    errorContainer = ErrorContainerLight,
-    onErrorContainer = OnErrorContainerLight,
-    background = BackgroundLight,
-    onBackground = OnBackgroundLight,
-    surface = SurfaceLight,
-    onSurface = OnSurfaceLight,
-    surfaceVariant = SurfaceVariantLight,
-    onSurfaceVariant = OnSurfaceVariantLight,
-    outline = OutlineLight,
-    outlineVariant = OutlineVariantLight,
+val LocalCaloColors = staticCompositionLocalOf { CaloColors.Light }
+
+object CaloTheme {
+    val colors: CaloPalette
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalCaloColors.current
+}
+
+private fun CaloPalette.toMaterialLightColorScheme(): ColorScheme = lightColorScheme(
+    primary = brandStrong,
+    onPrimary = onBrand,
+    primaryContainer = brandSoft,
+    onPrimaryContainer = brandInk,
+    secondary = ink,
+    onSecondary = surface,
+    secondaryContainer = surface2,
+    onSecondaryContainer = ink,
+    tertiary = weight,
+    onTertiary = onBrand,
+    tertiaryContainer = surface2,
+    onTertiaryContainer = ink,
+    error = statusAlert,
+    onError = onBrand,
+    errorContainer = brandSoft,
+    onErrorContainer = statusAlert,
+    background = bg,
+    onBackground = ink,
+    surface = surface,
+    onSurface = ink,
+    surfaceVariant = surface2,
+    onSurfaceVariant = inkMuted,
+    surfaceContainerLowest = bg,
+    surfaceContainerLow = bg,
+    surfaceContainer = surface,
+    surfaceContainerHigh = surface,
+    surfaceContainerHighest = surface2,
+    outline = outline,
+    outlineVariant = outline,
+    scrim = scrim,
 )
+
+private fun CaloPalette.toMaterialDarkColorScheme(): ColorScheme = darkColorScheme(
+    primary = brandStrong,
+    onPrimary = onBrand,
+    primaryContainer = brandSoft,
+    onPrimaryContainer = brandInk,
+    secondary = ink,
+    onSecondary = surface,
+    secondaryContainer = surface2,
+    onSecondaryContainer = ink,
+    tertiary = weight,
+    onTertiary = onBrand,
+    tertiaryContainer = surface2,
+    onTertiaryContainer = ink,
+    error = statusAlert,
+    onError = onBrand,
+    errorContainer = brandSoft,
+    onErrorContainer = statusAlert,
+    background = bg,
+    onBackground = ink,
+    surface = surface,
+    onSurface = ink,
+    surfaceVariant = surface2,
+    onSurfaceVariant = inkMuted,
+    surfaceContainerLowest = bg,
+    surfaceContainerLow = bg,
+    surfaceContainer = surface,
+    surfaceContainerHigh = surface,
+    surfaceContainerHighest = surface2,
+    outline = outline,
+    outlineVariant = outline,
+    scrim = scrim,
+)
+
+private val LightColorScheme = CaloColors.Light.toMaterialLightColorScheme()
+private val DarkColorScheme = CaloColors.Dark.toMaterialDarkColorScheme()
 
 @Composable
 fun ControlCalTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Keep the product palette stable; callers can opt into Android wallpaper colors explicitly.
-    dynamicColor: Boolean = false,
-    content: @Composable () -> Unit
+    // Dynamic color is intentionally disabled per CaloApp Design System so brand colors never shift.
+    @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean = false,
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
+    val caloPalette = if (darkTheme) CaloColors.Dark else CaloColors.Light
+    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    CompositionLocalProvider(LocalCaloColors provides caloPalette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            shapes = MaterialShapes,
+            content = content,
+        )
     }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
 }

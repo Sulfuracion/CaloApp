@@ -835,4 +835,20 @@
     <string name="expenditure_comparison_insufficient_data">Aún no hay 21 días de datos para medir tu gasto real.</string>
     <string name="expenditure_use_as_initial_target_action">Usar como objetivo inicial</string>
     <string name="expenditure_disclaimer">Esta estimación es una referencia matemática aproximada y no sustituye el criterio médico ni el gasto real medido con tu historial.</string>
+
+    <!-- Sistema de diseño CaloApp -->
+    <string name="ds_calories_title">Calorías</string>
+    <string name="ds_status_good">En objetivo</string>
+    <string name="ds_status_fair">Cerca del límite</string>
+    <string name="ds_status_alert">Por encima</string>
+    <string name="ds_ring_remaining_label">Restantes</string>
+    <string name="ds_ring_over_label">Por encima</string>
+    <string name="ds_ring_consumed_label">Consumidas</string>
+    <string name="ds_ring_of_target">de %1$s kcal</string>
+    <string name="ds_ring_accessibility">Calorías: %1$s de %2$s kcal, %3$s</string>
+    <string name="ds_water_of_target">de 2.000 ml · %1$d vasos</string>
+    <string name="ds_water_add_desc">Añadir un vaso de agua</string>
+    <string name="ds_water_subtract_desc">Quitar un vaso de agua</string>
+    <string name="ds_steps_goal_subtitle">de 10.000</string>
+    <string name="ds_meals_section_title">Comidas</string>
 </resources>

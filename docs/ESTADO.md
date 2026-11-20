@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-11-10
+Última actualización: 2026-11-20
 
 Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general completadas)
 
@@ -161,6 +161,8 @@ Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general 
   4) Copia de seguridad: `BackupPayload` y `BackupManager` actualizados para incluir los campos del perfil en `BackupPreferencesDto` preservando retrocompatibilidad y cifrado AES-256-GCM.
   5) Interfaz: Sección «Mi perfil» en `SettingsScreen` con selector de sexo, selector de fecha de nacimiento (`DatePickerDialog`), altura, calorías de entreno y previsualización en vivo del BMR. Tarjeta `EnergyExpenditureCard` en el panel diario (`DailyPanelScreen`) con invitación a completar perfil o registrar peso si faltan datos; selector por pestañas (Día entreno, Día descanso, Media diaria); desglose detallado de basal, pasos, entreno, digestión y total; comparativa con el TDEE real medido cuando existen 21 días («Estimado por fórmula: X kcal · Medido con tus datos: Y kcal»); botón para usar la estimación como objetivo inicial cuando hay < 21 días; y aviso visible de que se trata de una estimación teórica.
   6) Tests y verificación: Tests unitarios en `:core` (`UserProfileValidatorTest`, `EnergyExpenditureCalculatorTest`) cubriendo casos de referencia para ambos sexos, cumpleaños exacto, exclusión de días con 0 pasos, patrón semanal y datos incompletos. Tests en `:app` para repositorio DataStore (`UserSettingsRepositoryImplTest`), copia de seguridad (`BackupManagerRobolectricTest`), ViewModel de ajustes (`SettingsViewModelTest`) y ViewModel del panel diario (`DailyPanelViewModelTest`). Todos los comandos de verificación en verde (`./gradlew :core:test`, `testDebugUnitTest`, `lintDebug`, `assembleDebug`).
+- 2026-11-20: Implementación íntegra del sistema de diseño CaloApp (estilo One UI 9) sin alterar ninguna funcionalidad existente: paleta completa claro y oscuro OLED negro puro en `Color.kt`/`Theme.kt` con `LocalCaloColors` (`CaloTheme.colors`) y color dinámico desactivado; fuentes oficiales Outfit y Figtree empaquetadas offline en `res/font/` con escala exacta y cifras tabulares en `Type.kt`; biblioteca de componentes reutilizables en `ui/components/CaloComponents.kt` (`CaloCard`, `CaloGroupedCard`, `CaloInsetDivider`, `CaloStatusChip`, `CaloCalorieRing`, `CaloMiniRing`, `CaloMacroBar`, `CaloSegmentedTabs`, `CaloInsightCard`, `CaloWaterCard` y botones en píldora); actualización de `DailyPanelScreen`, `MealDetailScreen`, `WeightTrendChart` y barras/fondos `bg` en todas las pantallas.
+- 2026-11-20: Integración del logotipo definitivo de CaloApp y pantalla de inicio (SplashScreen API) — REVISION HUMANA: se copiaron tal cual los recursos vectoriales y adaptativos de `caloapp-logo.zip` (incluyendo icono monocromo temático y variantes `night`), eliminando los `ic_launcher*.webp` antiguos y `drawable/ic_launcher_background.xml`. Se añadió `androidx.core:core-splashscreen:1.2.0` (verificada en Google Maven), se enlazó `postSplashScreenTheme` a `@style/Theme.ControlCal`, se aplicó `Theme.CaloApp.Starting` a `.MainActivity` en `AndroidManifest.xml`, se invocó `installSplashScreen()` antes de `super.onCreate()` y se integró `R.drawable.logo_horizontal` en `AboutScreen`. Se corrigió en `DailyPanelViewModelTest.kt` la fecha de prueba para usar fecha relativa a hoy (`today.minusDays(5)`) evitando colisiones con la fecha actual del sistema (`2026-11-20`). Verificado con `:core:test`, `testDebugUnitTest`, `lintDebug` y `assembleDebug` al 100% en verde.
 
 ## Versiones fijadas
 
@@ -187,6 +189,7 @@ Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general 
 - kotlinx-coroutines-test: 1.11.0 (comprobado 2026-10-06 en Maven Central)
 - kotlin-test: usa la versión del compilador Kotlin (solo en tests)
 - `androidx.health.connect:connect-client`: 1.1.0 (comprobado 2026-11-02 en Google Maven)
+- `androidx.core:core-splashscreen`: 1.2.0 (comprobado 2026-11-20 en Google Maven)
 - compileSdk: 37.2 (Android 17), minSdk: 28, targetSdk: 36 (fijado 2026-10-06)
 
 ## Problemas abiertos

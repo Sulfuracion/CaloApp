@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/controlcal_logo"
-    android:gravity="fill" />
+<!-- Capa frontal del icono adaptable. Lienzo 108 dp; el anillo (Ø 56 dp) queda dentro de la zona segura de 66 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pista del anillo -->
+    <path
+        android:pathData="M54,32 A22,22 0 1,1 54,76 A22,22 0 1,1 54,32"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.3"
+        android:strokeWidth="12" />
+    <!-- Arco en forma de C: 3/4 de vuelta, abertura de 90° a las 3 en punto -->
+    <path
+        android:pathData="M69.556,69.556 A22,22 0 1,1 69.556,38.444"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="12"
+        android:strokeLineCap="round" />
+</vector>

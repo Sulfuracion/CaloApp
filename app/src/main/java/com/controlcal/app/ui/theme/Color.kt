@@ -1,63 +1,86 @@
 package com.controlcal.app.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// Light Scheme Colors — leaf green, forest contrast and warm amber
-val PrimaryLight = Color(0xFF2F7D4F)
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFBFE8C7)
-val OnPrimaryContainerLight = Color(0xFF0D3B1E)
+/**
+ * CaloApp Design System color palette.
+ * All hex values match tokens.json / README.md verbatim.
+ */
+@Immutable
+data class CaloPalette(
+    val bg: Color,
+    val surface: Color,
+    val surface2: Color,
+    val surfaceRaised: Color,
+    val outline: Color,
+    val ink: Color,
+    val inkMuted: Color,
+    val brand: Color,
+    val brandStrong: Color,
+    val onBrand: Color,
+    val brandSoft: Color,
+    val brandInk: Color,
+    val protein: Color,
+    val carbs: Color,
+    val fat: Color,
+    val water: Color,
+    val activity: Color,
+    val weight: Color,
+    val statusGood: Color,
+    val statusFair: Color,
+    val statusAlert: Color,
+    val scrim: Color,
+)
 
-val SecondaryLight = Color(0xFF48645A)
-val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFD3E8DA)
-val OnSecondaryContainerLight = Color(0xFF102A1D)
+object CaloColors {
+    val Light = CaloPalette(
+        bg = Color(0xFFF4F4F6),
+        surface = Color(0xFFFFFFFF),
+        surface2 = Color(0xFFECECEF),
+        surfaceRaised = Color(0xFFFFFFFF),
+        outline = Color(0xFFE2E2E6),
+        ink = Color(0xFF111114),
+        inkMuted = Color(0xFF5C5C63),
+        brand = Color(0xFFF0531C),
+        brandStrong = Color(0xFFC93D0C),
+        onBrand = Color(0xFFFFFFFF),
+        brandSoft = Color(0xFFFFE8DF),
+        brandInk = Color(0xFFB3340A),
+        protein = Color(0xFFE03B6E),
+        carbs = Color(0xFFC27C00),
+        fat = Color(0xFF7D55E6),
+        water = Color(0xFF1F7FE0),
+        activity = Color(0xFF17A058),
+        weight = Color(0xFF0F8F88),
+        statusGood = Color(0xFF17A058),
+        statusFair = Color(0xFFC27C00),
+        statusAlert = Color(0xFFE0362F),
+        scrim = Color(0x66111114),
+    )
 
-val TertiaryLight = Color(0xFFB66A00)
-val OnTertiaryLight = Color(0xFFFFFFFF)
-val TertiaryContainerLight = Color(0xFFFFDEA6)
-val OnTertiaryContainerLight = Color(0xFF2B1700)
-
-val ErrorLight = Color(0xFFBA1A1A)
-val OnErrorLight = Color(0xFFFFFFFF)
-val ErrorContainerLight = Color(0xFFFFDAD6)
-val OnErrorContainerLight = Color(0xFF410002)
-
-val BackgroundLight = Color(0xFFF5FAF4)
-val OnBackgroundLight = Color(0xFF18201A)
-val SurfaceLight = Color(0xFFFAFCF9)
-val OnSurfaceLight = Color(0xFF18201A)
-val SurfaceVariantLight = Color(0xFFDFEAE0)
-val OnSurfaceVariantLight = Color(0xFF3D4A40)
-val OutlineLight = Color(0xFF6D7A6F)
-val OutlineVariantLight = Color(0xFFBECABE)
-
-// Dark Scheme Colors — green charcoal with warm amber accents
-val PrimaryDark = Color(0xFF8DD79E)
-val OnPrimaryDark = Color(0xFF06371A)
-val PrimaryContainerDark = Color(0xFF1F6337)
-val OnPrimaryContainerDark = Color(0xFFC0F0C6)
-
-val SecondaryDark = Color(0xFFB6D3BD)
-val OnSecondaryDark = Color(0xFF1E3525)
-val SecondaryContainerDark = Color(0xFF354D3C)
-val OnSecondaryContainerDark = Color(0xFFD2EBD7)
-
-val TertiaryDark = Color(0xFFFFBC59)
-val OnTertiaryDark = Color(0xFF452A00)
-val TertiaryContainerDark = Color(0xFF704F00)
-val OnTertiaryContainerDark = Color(0xFFFFDEA6)
-
-val ErrorDark = Color(0xFFFFB4AB)
-val OnErrorDark = Color(0xFF690005)
-val ErrorContainerDark = Color(0xFF93000A)
-val OnErrorContainerDark = Color(0xFFFFDAD6)
-
-val BackgroundDark = Color(0xFF101813)
-val OnBackgroundDark = Color(0xFFE0E9DF)
-val SurfaceDark = Color(0xFF141D17)
-val OnSurfaceDark = Color(0xFFE0E9DF)
-val SurfaceVariantDark = Color(0xFF3D4A40)
-val OnSurfaceVariantDark = Color(0xFFC1CEC2)
-val OutlineDark = Color(0xFF8B998E)
-val OutlineVariantDark = Color(0xFF3D4A40)
+    val Dark = CaloPalette(
+        bg = Color(0xFF000000),
+        surface = Color(0xFF1C1C1E),
+        surface2 = Color(0xFF2C2C2F),
+        surfaceRaised = Color(0xFF262628),
+        outline = Color(0xFF38383B),
+        ink = Color(0xFFF5F5F7),
+        inkMuted = Color(0xFFA1A1A8),
+        brand = Color(0xFFFF7448),
+        brandStrong = Color(0xFFFF7448),
+        onBrand = Color(0xFF1A0A04),
+        brandSoft = Color(0xFF3A1B10),
+        brandInk = Color(0xFFFF9C7A),
+        protein = Color(0xFFFF6B97),
+        carbs = Color(0xFFF5B13A),
+        fat = Color(0xFFA68BFF),
+        water = Color(0xFF4EA6FF),
+        activity = Color(0xFF3FCF7F),
+        weight = Color(0xFF33C2B9),
+        statusGood = Color(0xFF3FCF7F),
+        statusFair = Color(0xFFF5B13A),
+        statusAlert = Color(0xFFFF6159),
+        scrim = Color(0x99000000),
+    )
+}

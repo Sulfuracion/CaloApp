@@ -44,6 +44,7 @@ fun AboutScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.about_title)) },
@@ -56,7 +57,8 @@ fun AboutScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
                 )
             )
         }
@@ -78,16 +80,13 @@ fun AboutScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Image(
-                        painter = painterResource(R.drawable.ic_controlcal_mark),
-                        contentDescription = stringResource(R.string.app_logo_content_description),
+                        painter = painterResource(R.drawable.logo_horizontal),
+                        contentDescription = "CaloApp",
+                        contentScale = androidx.compose.ui.layout.ContentScale.FillHeight,
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
+                            .height(40.dp)
                             .padding(bottom = 8.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
