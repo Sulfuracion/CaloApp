@@ -82,8 +82,11 @@ class SavedMealRepositoryImpl @Inject constructor(
     override suspend fun searchByName(query: String): List<SavedMeal> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return getAll()
-        return savedMealDao.searchByName(trimmed).map { it.toDomain() }
+        return savedMealDao.searchByName(escapeLike(trimmed)).map { it.toDomain() }
     }
+
+    private fun escapeLike(raw: String): String =
+        raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     override suspend fun deleteAll() {
         database.useWriterConnection { transactor ->

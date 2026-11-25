@@ -94,6 +94,20 @@ class ProductDaoTest : DaoTestBase() {
     }
 
     @Test
+    fun searchByNameEscapesLikeWildcards() = runTest {
+        productDao.insert(TestData.product(barcode = null, name = "100% Avena"))
+        productDao.insert(TestData.product(barcode = null, name = "1000 Calorías"))
+        productDao.insert(TestData.product(barcode = null, name = "_Especial"))
+        productDao.insert(TestData.product(barcode = null, name = "XEspecial"))
+
+        val percentResult = productDao.searchByName("100\\%")
+        assertEquals(listOf("100% Avena"), percentResult.map { it.name })
+
+        val underscoreResult = productDao.searchByName("\\_")
+        assertEquals(listOf("_Especial"), underscoreResult.map { it.name })
+    }
+
+    @Test
     fun searchReturnsProductsFromAllSourcesManualOffOcr() = runTest {
         productDao.insert(TestData.product(barcode = null, name = "Leche desnatada", source = ProductSource.MANUAL))
         productDao.insert(TestData.product(barcode = null, name = "Leche entera", source = ProductSource.OFF))

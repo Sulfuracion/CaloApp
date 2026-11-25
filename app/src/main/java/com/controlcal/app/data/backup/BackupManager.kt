@@ -33,6 +33,7 @@ import com.controlcal.core.backup.BackupDailyLogDto
 import com.controlcal.core.backup.BackupGoalProfileDto
 import com.controlcal.core.backup.BackupMealEntryDto
 import com.controlcal.core.backup.BackupPayload
+import com.controlcal.core.backup.BackupPayloadValidator
 import com.controlcal.core.backup.BackupPreferencesDto
 import com.controlcal.core.backup.BackupProductDto
 import com.controlcal.core.backup.BackupRecipeDto
@@ -43,6 +44,7 @@ import com.controlcal.core.backup.BackupSupplementDto
 import com.controlcal.core.backup.BackupSupplementIntakeDto
 import com.controlcal.core.backup.BackupSummary
 import com.controlcal.core.backup.BackupWeightEntryDto
+import com.controlcal.core.backup.InvalidBackupFormatException
 import com.controlcal.core.backup.NewerSchemaVersionException
 import com.controlcal.core.model.DayType
 import com.controlcal.core.model.GoalOrigin
@@ -50,6 +52,7 @@ import com.controlcal.core.model.ProductSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
@@ -104,16 +107,33 @@ class BackupManager @Inject constructor(
      */
     suspend fun inspectBackup(password: CharArray, inputStream: InputStream): Pair<BackupSummary, BackupPayload> {
         return withContext(Dispatchers.IO) {
-            val encryptedBytes = inputStream.use { it.readBytes() }
+            val encryptedBytes = inputStream.use { readBounded(it, MAX_BACKUP_BYTES) }
             val payload = BackupCodec.decrypt(encryptedBytes, password)
 
             if (payload.schemaVersion > CURRENT_ROOM_SCHEMA_VERSION) {
                 throw NewerSchemaVersionException(payload.schemaVersion, CURRENT_ROOM_SCHEMA_VERSION)
             }
+            BackupPayloadValidator.validate(payload)
 
             val summary = BackupCodec.extractSummary(payload)
             Pair(summary, payload)
         }
+    }
+
+    private fun readBounded(input: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read == -1) break
+            total += read
+            if (total > maxBytes) {
+                throw InvalidBackupFormatException("El archivo supera el tamaño máximo permitido")
+            }
+            out.write(buffer, 0, read)
+        }
+        return out.toByteArray()
     }
 
     /**
@@ -127,6 +147,7 @@ class BackupManager @Inject constructor(
             if (payload.schemaVersion > CURRENT_ROOM_SCHEMA_VERSION) {
                 throw NewerSchemaVersionException(payload.schemaVersion, CURRENT_ROOM_SCHEMA_VERSION)
             }
+            BackupPayloadValidator.validate(payload)
 
             val productEntities = payload.products.map { it.toEntity() }
             val dailyLogEntities = payload.dailyLogs.map { it.toEntity(payload.schemaVersion) }
@@ -263,6 +284,7 @@ class BackupManager @Inject constructor(
 
     companion object {
         const val CURRENT_ROOM_SCHEMA_VERSION = 6
+        const val MAX_BACKUP_BYTES = 64 * 1024 * 1024
 
         private fun ProductEntity.toBackupDto(): BackupProductDto = BackupProductDto(
             id = id,

@@ -29,7 +29,7 @@ interface ProductDao {
     suspend fun getByBarcode(barcode: String): ProductEntity?
 
     /** Prefix search from the first letter; used by the diary search box. */
-    @Query("SELECT * FROM products WHERE archived = 0 AND name LIKE :prefix || '%' ORDER BY name")
+    @Query("SELECT * FROM products WHERE archived = 0 AND name LIKE :prefix || '%' ESCAPE '\\' ORDER BY name")
     suspend fun searchByName(prefix: String): List<ProductEntity>
 
     /**
@@ -41,9 +41,9 @@ interface ProductDao {
         SELECT * FROM products 
         WHERE archived = 0 
           AND (
-              name LIKE '%' || :query || '%' 
-              OR (brand IS NOT NULL AND brand LIKE '%' || :query || '%')
-              OR (length(:query) >= 8 AND barcode IS NOT NULL AND barcode LIKE :query || '%')
+              name LIKE '%' || :query || '%' ESCAPE '\'
+              OR (brand IS NOT NULL AND brand LIKE '%' || :query || '%' ESCAPE '\')
+              OR (length(:query) >= 8 AND barcode IS NOT NULL AND barcode LIKE :query || '%' ESCAPE '\')
           )
         ORDER BY name
         """

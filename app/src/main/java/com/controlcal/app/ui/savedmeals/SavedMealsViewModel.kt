@@ -286,16 +286,26 @@ class SavedMealsViewModel @Inject constructor(
             it.copy(
                 addingItemToMealId = mealId,
                 addProductSearchQuery = "",
-                addProductSearchResults = cachedActiveProducts.take(15),
+                addProductSearchResults = ProductSearchEngine.search("", cachedActiveProducts),
                 selectedProductForAdd = null,
                 addGramsText = "100",
                 addGramsError = null,
             )
         }
+        viewModelScope.launch {
+            val freshActive = productRepository.getActiveProducts()
+            cachedActiveProducts = freshActive
+            _uiState.update { state ->
+                if (state.addingItemToMealId != mealId) return@update state
+                state.copy(
+                    addProductSearchResults = ProductSearchEngine.search(state.addProductSearchQuery, freshActive),
+                )
+            }
+        }
     }
 
     fun onAddProductSearchQueryChanged(query: String) {
-        val filtered = ProductSearchEngine.search(query, cachedActiveProducts).take(20)
+        val filtered = ProductSearchEngine.search(query, cachedActiveProducts)
         _uiState.update {
             it.copy(
                 addProductSearchQuery = query,

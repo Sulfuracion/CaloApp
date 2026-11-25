@@ -2,17 +2,17 @@ package com.controlcal.app.data.off
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
-import java.net.URLEncoder
 import java.net.UnknownHostException
-import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 
 interface OffClient {
     suspend fun getProductByBarcode(barcode: String): OffSearchResult
@@ -42,6 +42,8 @@ class OffClientImpl(
         const val DEFAULT_USER_AGENT = "ControlCal/1.0 (cambiar@gmail.com)"
         private const val FIELDS = "product_name,brands,quantity,serving_size,nutriments"
         private const val SEARCH_FIELDS = "code,product_name,brands,nutriments,quantity,serving_size"
+        private val BARCODE_REGEX = Regex("^[0-9]{8,14}$")
+        private const val MAX_BODY_BYTES = 1_000_000L
     }
 
     init {
@@ -52,11 +54,14 @@ class OffClientImpl(
 
     override suspend fun getProductByBarcode(barcode: String): OffSearchResult = withContext(Dispatchers.IO) {
         val trimmedBarcode = barcode.trim()
-        if (trimmedBarcode.isEmpty()) {
+        if (!BARCODE_REGEX.matches(trimmedBarcode)) {
             return@withContext OffSearchResult.NotFound
         }
 
-        val url = "$baseUrl/$trimmedBarcode.json?fields=$FIELDS"
+        val url = baseUrl.toHttpUrl().newBuilder()
+            .addPathSegment("$trimmedBarcode.json")
+            .addQueryParameter("fields", FIELDS)
+            .build()
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
@@ -67,17 +72,19 @@ class OffClientImpl(
             okHttpClient.newCall(request).execute().use { response ->
                 when (response.code) {
                     200 -> {
-                        val bodyString = response.body?.string()
-                        if (bodyString.isNullOrBlank()) {
-                            OffSearchResult.NotFound
-                        } else {
-                            mapper.parseResponse(trimmedBarcode, bodyString)
+                        val bytes = response.peekBody(MAX_BODY_BYTES + 1).bytes()
+                        when {
+                            bytes.isEmpty() -> OffSearchResult.NotFound
+                            bytes.size > MAX_BODY_BYTES -> OffSearchResult.Error("Respuesta demasiado grande")
+                            else -> mapper.parseResponse(trimmedBarcode, bytes.toString(Charsets.UTF_8))
                         }
                     }
                     404 -> OffSearchResult.NotFound
                     else -> OffSearchResult.Error("Error HTTP ${response.code}")
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: UnknownHostException) {
             OffSearchResult.Offline
         } catch (e: ConnectException) {
@@ -87,9 +94,9 @@ class OffClientImpl(
         } catch (e: SocketTimeoutException) {
             OffSearchResult.Error("Tiempo de espera agotado (5 s)", e)
         } catch (e: IOException) {
-            OffSearchResult.Error("Error de comunicación con Open Food Facts: ${e.message}", e)
+            OffSearchResult.Error("Error de comunicación con Open Food Facts", e)
         } catch (e: Exception) {
-            OffSearchResult.Error("Error inesperado: ${e.message}", e)
+            OffSearchResult.Error("Error inesperado", e)
         }
     }
 
@@ -106,13 +113,18 @@ class OffClientImpl(
             }
         }
 
-        val encodedQuery = try {
-            URLEncoder.encode(trimmedQuery, StandardCharsets.UTF_8.name())
-        } catch (e: Exception) {
-            return@withContext OffSearchByNameResult.Error("Error al codificar el texto de búsqueda", e)
-        }
-
-        val url = "$searchBaseUrl?search_terms=$encodedQuery&search_simple=1&action=process&json=1&page_size=20&page=1&fields=$SEARCH_FIELDS&tagtype_0=countries&tag_contains_0=contains&tag_0=spain"
+        val url = searchBaseUrl.toHttpUrl().newBuilder()
+            .addQueryParameter("search_terms", trimmedQuery)
+            .addQueryParameter("search_simple", "1")
+            .addQueryParameter("action", "process")
+            .addQueryParameter("json", "1")
+            .addQueryParameter("page_size", "20")
+            .addQueryParameter("page", "1")
+            .addQueryParameter("fields", SEARCH_FIELDS)
+            .addQueryParameter("tagtype_0", "countries")
+            .addQueryParameter("tag_contains_0", "contains")
+            .addQueryParameter("tag_0", "spain")
+            .build()
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
@@ -123,17 +135,19 @@ class OffClientImpl(
             okHttpClient.newCall(request).execute().use { response ->
                 when (response.code) {
                     200 -> {
-                        val bodyString = response.body?.string()
-                        if (bodyString.isNullOrBlank()) {
-                            OffSearchByNameResult.Empty
-                        } else {
-                            mapper.parseSearchResponse(bodyString)
+                        val bytes = response.peekBody(MAX_BODY_BYTES + 1).bytes()
+                        when {
+                            bytes.isEmpty() -> OffSearchByNameResult.Empty
+                            bytes.size > MAX_BODY_BYTES -> OffSearchByNameResult.Error("Respuesta demasiado grande")
+                            else -> mapper.parseSearchResponse(bytes.toString(Charsets.UTF_8))
                         }
                     }
                     404 -> OffSearchByNameResult.Empty
                     else -> OffSearchByNameResult.Error("Error HTTP ${response.code}")
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: UnknownHostException) {
             OffSearchByNameResult.Offline
         } catch (e: ConnectException) {
@@ -143,9 +157,9 @@ class OffClientImpl(
         } catch (e: SocketTimeoutException) {
             OffSearchByNameResult.Error("Tiempo de espera agotado (5 s)", e)
         } catch (e: IOException) {
-            OffSearchByNameResult.Error("Error de comunicación con Open Food Facts: ${e.message}", e)
+            OffSearchByNameResult.Error("Error de comunicación con Open Food Facts", e)
         } catch (e: Exception) {
-            OffSearchByNameResult.Error("Error inesperado: ${e.message}", e)
+            OffSearchByNameResult.Error("Error inesperado", e)
         }
     }
 }

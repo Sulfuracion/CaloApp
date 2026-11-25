@@ -86,12 +86,26 @@ data class ProductConfirmationUiState(
             originallyMissingCarbs || originallyMissingFat
 
     val isSaveEnabled: Boolean
-        get() = name.isNotBlank() &&
-            NumberFormatHelper.parseDecimal(kcal100g)?.let { it >= 0 } == true &&
-            NumberFormatHelper.parseDecimal(protein100g)?.let { it >= 0 } == true &&
-            NumberFormatHelper.parseDecimal(carbs100g)?.let { it >= 0 } == true &&
-            NumberFormatHelper.parseDecimal(fat100g)?.let { it >= 0 } == true &&
-            (!addToDiary || NumberFormatHelper.parseDecimal(diaryGrams)?.let { it > 0 } == true)
+        get() {
+            val allowBlankMacros = source == ProductSource.MANUAL && editingProductId == null
+            val isValidMacro: (String) -> Boolean = { raw ->
+                (allowBlankMacros && raw.isBlank()) ||
+                    NumberFormatHelper.parseDecimal(raw)?.let { it >= 0 } == true
+            }
+            val isValidOptional: (String) -> Boolean = { raw ->
+                raw.isBlank() || NumberFormatHelper.parseDecimal(raw)?.let { it >= 0 } == true
+            }
+            return name.isNotBlank() &&
+                isValidMacro(kcal100g) &&
+                isValidMacro(protein100g) &&
+                isValidMacro(carbs100g) &&
+                isValidMacro(fat100g) &&
+                isValidOptional(fiber100g) &&
+                isValidOptional(sugars100g) &&
+                isValidOptional(satFat100g) &&
+                isValidOptional(salt100g) &&
+                (!addToDiary || NumberFormatHelper.parseDecimal(diaryGrams)?.let { it > 0 } == true)
+        }
 
     fun toParsedNutrients(): OcrParsedNutrients {
         return OcrParsedNutrients(

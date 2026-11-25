@@ -55,6 +55,8 @@ class HealthConnectManagerImpl @Inject constructor(
             val client = getClient() ?: return false
             val granted = client.permissionController.getGrantedPermissions()
             granted.contains(HealthPermission.getReadPermission(StepsRecord::class))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             false
         }
@@ -75,6 +77,8 @@ class HealthConnectManagerImpl @Inject constructor(
             )
             val response = client.aggregate(request)
             response[StepsRecord.COUNT_TOTAL] ?: 0L
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }

@@ -25,7 +25,7 @@ class SupplementBootReceiver : BroadcastReceiver() {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    reminderScheduler.rescheduleAll()
+                    runCatching { reminderScheduler.rescheduleAll() }
                 } finally {
                     pendingResult?.finish()
                 }

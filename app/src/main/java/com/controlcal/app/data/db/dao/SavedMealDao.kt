@@ -61,7 +61,7 @@ interface SavedMealDao {
     suspend fun recordUsage(id: Long, usedAt: Long)
 
     @Transaction
-    @Query("SELECT * FROM saved_meals WHERE name LIKE '%' || :query || '%' COLLATE NOCASE")
+    @Query("SELECT * FROM saved_meals WHERE name LIKE '%' || :query || '%' ESCAPE '\\' COLLATE NOCASE")
     suspend fun searchByName(query: String): List<SavedMealWithItemsEntity>
 
     @Query("DELETE FROM saved_meal_items")

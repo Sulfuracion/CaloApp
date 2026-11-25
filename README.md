@@ -10,7 +10,7 @@
 
 **CaloApp** (internal package name: *ControlCal*) is an Android nutrition and calorie tracking application built with a **local-first** approach and a strict focus on **user privacy**.
 
-Unlike most commercial nutrition apps, CaloApp ensures that personal user data (meals, weight, habits) is never shared with third-party servers, advertising networks, or analytics platforms. All sensitive data is stored locally with military-grade encryption.
+Unlike most commercial nutrition apps, CaloApp ensures that personal user data (meals, weight, habits) is never shared with third-party servers, advertising networks, or analytics platforms. All sensitive data is stored locally in a SQLCipher-encrypted database with its key wrapped by Android Keystore.
 
 ---
 
@@ -23,7 +23,7 @@ Unlike most commercial nutrition apps, CaloApp ensures that personal user data (
 - **🧩 Macro Tetris Solver:** Quadratic optimization algorithm implemented in pure Kotlin to balance remaining daily macros with available pantry foods.
 - **🔍 On-Device Nutrition Label OCR:** Automated macro extraction directly from photos of food labels without relying on cloud AI services.
 - **📈 TDEE & Weight Trend Estimation:** Mathematical models in `:core` to calculate exponential moving averages of weight and suggest weekly calorie target adjustments.
-- **❤️ Health Connect Integration *(In Development)*:** Background synchronization of nutrition and hydration records to Android Health Connect.
+- **❤️ Health Connect Integration:** Optional read-only synchronization of daily step counts (`READ_STEPS`) from Android Health Connect.
 
 ---
 

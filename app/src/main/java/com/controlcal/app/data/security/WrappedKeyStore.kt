@@ -35,12 +35,23 @@ class DataStoreWrappedKeyStore(
     override fun read(): ByteArray? = blocking {
         val current = dataStore.data.first()[wrappedKey]
         if (current != null) {
-            return@blocking Base64.decode(current, Base64.NO_WRAP)
+            return@blocking decodeOrCorrupt(current)
         }
         val legacy = legacyDataStore?.data?.first()?.get(wrappedKey) ?: return@blocking null
         dataStore.edit { preferences -> preferences[wrappedKey] = legacy }
         legacyDataStore.edit { preferences -> preferences.remove(wrappedKey) }
-        Base64.decode(legacy, Base64.NO_WRAP)
+        decodeOrCorrupt(legacy)
+    }
+
+    /**
+     * Decodes Base64 safely. If the persisted string is corrupt, returns an empty
+     * array so [DatabaseKeyResolver] treats it as a corrupt blob ([KeyWrapException])
+     * rather than crashing on every startup with [IllegalArgumentException].
+     */
+    private fun decodeOrCorrupt(encoded: String): ByteArray = try {
+        Base64.decode(encoded, Base64.NO_WRAP)
+    } catch (_: IllegalArgumentException) {
+        ByteArray(0)
     }
 
     override fun write(wrapped: ByteArray) {

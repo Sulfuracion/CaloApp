@@ -210,4 +210,30 @@ class RecipeEditorViewModelTest {
 
         job.cancel()
     }
+
+    @Test
+    fun onOpenAddIngredientDialog_refreshesNewlyAddedProductsFromRepository() = runTest {
+        viewModel.initialize(null)
+        advanceUntilIdle()
+
+        val nuevoProducto = Product(
+            id = 99L,
+            name = "Zanahoria fresca",
+            kcal100g = 41.0,
+            protein100g = 0.9,
+            carbs100g = 9.6,
+            fat100g = 0.2,
+        )
+        fakeProductRepository.products.add(nuevoProducto)
+
+        viewModel.onOpenAddIngredientDialog()
+        advanceUntilIdle()
+
+        val candidates = viewModel.uiState.value.candidateProducts
+        assertTrue(candidates.any { it.id == 99L && it.name == "Zanahoria fresca" })
+
+        viewModel.onIngredientSearchQueryChanged("zanahoria")
+        assertEquals(1, viewModel.uiState.value.candidateProducts.size)
+        assertEquals(99L, viewModel.uiState.value.candidateProducts[0].id)
+    }
 }

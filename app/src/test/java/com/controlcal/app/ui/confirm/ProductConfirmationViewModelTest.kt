@@ -479,6 +479,62 @@ class ProductConfirmationViewModelTest {
         assertEquals(false, wasArchived)
         assertEquals(null, fakeProductRepository.getById(11L))
     }
+
+    @Test
+    fun saveManualProduct_defaultsUnfilledNutrientsToZero() = runTest {
+        viewModel.initializeForManualEntry()
+        viewModel.onNameChanged("Aceite de oliva")
+        viewModel.onKcalChanged("900")
+        viewModel.onFatChanged("100")
+        // Leave protein, carbs, fiber, sugars, satFat, salt blank
+
+        assertTrue(viewModel.uiState.value.isSaveEnabled)
+
+        var saved = false
+        viewModel.onConfirmAndSave { saved = true }
+        advanceUntilIdle()
+
+        assertTrue(saved)
+        assertEquals(1, fakeProductRepository.products.size)
+        val created = fakeProductRepository.products.first()
+        assertEquals(900.0, created.kcal100g, 0.001)
+        assertEquals(0.0, created.protein100g, 0.001)
+        assertEquals(0.0, created.carbs100g, 0.001)
+        assertEquals(100.0, created.fat100g, 0.001)
+        assertEquals(0.0, created.fiber100g!!, 0.001)
+        assertEquals(0.0, created.sugars100g!!, 0.001)
+        assertEquals(0.0, created.satFat100g!!, 0.001)
+        assertEquals(0.0, created.salt100g!!, 0.001)
+    }
+
+    @Test
+    fun saveOffProduct_defaultsUnfilledOptionalNutrientsToZero() = runTest {
+        val offProduct = OffProduct(
+            barcode = "8412345678910",
+            name = "Arroz blanco",
+            brand = null,
+            kcal100g = 350.0,
+            protein100g = 7.0,
+            carbs100g = 78.0,
+            fat100g = 0.6,
+            fiber100g = null,
+            sugars100g = null,
+            satFat100g = null,
+            salt100g = null,
+        )
+        viewModel.initialize(offProduct)
+
+        var saved = false
+        viewModel.onConfirmAndSave { saved = true }
+        advanceUntilIdle()
+
+        assertTrue(saved)
+        val created = fakeProductRepository.products.first()
+        assertEquals(0.0, created.fiber100g!!, 0.001)
+        assertEquals(0.0, created.sugars100g!!, 0.001)
+        assertEquals(0.0, created.satFat100g!!, 0.001)
+        assertEquals(0.0, created.salt100g!!, 0.001)
+    }
 }
 
 private class FakeProductRepository : ProductRepository {

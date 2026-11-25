@@ -36,52 +36,54 @@ class SupplementAlarmReceiver : BroadcastReceiver() {
 
         if (supplementId == -1L) return
 
-        val scheduledDate = LocalDate.parse(scheduledDateStr)
-        val scheduledTime = LocalTime.parse(scheduledTimeStr)
+        val scheduledDate = runCatching { LocalDate.parse(scheduledDateStr) }.getOrNull() ?: return
+        val scheduledTime = runCatching { LocalTime.parse(scheduledTimeStr) }.getOrNull() ?: return
 
         val pendingResult = goAsync()
         CoroutineScope(ioDispatcher).launch {
             try {
-                val supplementEntity = supplementDao.getById(supplementId) ?: return@launch
-                val supplement = supplementEntity.toDomain()
+                runCatching {
+                    val supplementEntity = supplementDao.getById(supplementId) ?: return@runCatching
+                    val supplement = supplementEntity.toDomain()
 
-                if (!supplement.active || !supplement.remindersEnabled) {
-                    return@launch
-                }
+                    if (!supplement.active || !supplement.remindersEnabled) {
+                        return@runCatching
+                    }
 
-                // Check if this dose was already recorded (taken or skipped)
-                val existingIntake = supplementDao.getIntake(supplementId, scheduledDateStr, scheduledTimeStr)
-                if (existingIntake != null) {
-                    // Already marked: do not notify
+                    // Check if this dose was already recorded (taken or skipped)
+                    val existingIntake = supplementDao.getIntake(supplementId, scheduledDateStr, scheduledTimeStr)
+                    if (existingIntake != null) {
+                        // Already marked: do not notify
+                        if (!isSecondWarning) {
+                            reminderScheduler.scheduleNextForSupplement(
+                                supplementId = supplementId,
+                                fromDateTime = LocalDateTime.of(scheduledDate, scheduledTime),
+                            )
+                        }
+                        return@runCatching
+                    }
+
+                    // Show notification
+                    notificationHelper.showDoseNotification(
+                        supplement = supplement,
+                        scheduledDate = scheduledDate,
+                        scheduledTime = scheduledTime,
+                        isSecondWarning = isSecondWarning,
+                    )
+
                     if (!isSecondWarning) {
+                        // Schedule second warning after 30 minutes if still not recorded
+                        reminderScheduler.scheduleSecondWarning(
+                            supplementId = supplementId,
+                            scheduledDate = scheduledDate,
+                            scheduledTime = scheduledTime,
+                        )
+                        // Schedule the next subsequent dose for this supplement
                         reminderScheduler.scheduleNextForSupplement(
                             supplementId = supplementId,
                             fromDateTime = LocalDateTime.of(scheduledDate, scheduledTime),
                         )
                     }
-                    return@launch
-                }
-
-                // Show notification
-                notificationHelper.showDoseNotification(
-                    supplement = supplement,
-                    scheduledDate = scheduledDate,
-                    scheduledTime = scheduledTime,
-                    isSecondWarning = isSecondWarning,
-                )
-
-                if (!isSecondWarning) {
-                    // Schedule second warning after 30 minutes if still not recorded
-                    reminderScheduler.scheduleSecondWarning(
-                        supplementId = supplementId,
-                        scheduledDate = scheduledDate,
-                        scheduledTime = scheduledTime,
-                    )
-                    // Schedule the next subsequent dose for this supplement
-                    reminderScheduler.scheduleNextForSupplement(
-                        supplementId = supplementId,
-                        fromDateTime = LocalDateTime.of(scheduledDate, scheduledTime),
-                    )
                 }
             } finally {
                 pendingResult?.finish()

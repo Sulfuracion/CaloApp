@@ -194,17 +194,26 @@ class RecipeEditorViewModel @Inject constructor(
     }
 
     fun onOpenAddIngredientDialog() {
-        val filtered = ProductSearchEngine.search("", allActiveProducts)
+        val initialFiltered = ProductSearchEngine.search("", allActiveProducts)
         _uiState.update {
             it.copy(
                 showAddIngredientDialog = true,
                 ingredientSearchQuery = "",
-                candidateProducts = filtered,
+                candidateProducts = initialFiltered,
                 selectedCandidateProduct = null,
                 candidateGramsText = "100",
                 candidateGramsError = null,
                 cycleError = null,
             )
+        }
+        viewModelScope.launch {
+            val freshProducts = productRepository.getActiveProducts()
+            allActiveProducts = freshProducts
+            _uiState.update { state ->
+                if (!state.showAddIngredientDialog) return@update state
+                val filtered = ProductSearchEngine.search(state.ingredientSearchQuery, freshProducts)
+                state.copy(candidateProducts = filtered)
+            }
         }
     }
 
@@ -219,6 +228,18 @@ class RecipeEditorViewModel @Inject constructor(
                 ingredientSearchQuery = query,
                 candidateProducts = filtered,
             )
+        }
+        if (allActiveProducts.isEmpty()) {
+            viewModelScope.launch {
+                val freshProducts = productRepository.getActiveProducts()
+                allActiveProducts = freshProducts
+                _uiState.update { state ->
+                    if (!state.showAddIngredientDialog) return@update state
+                    state.copy(
+                        candidateProducts = ProductSearchEngine.search(state.ingredientSearchQuery, freshProducts),
+                    )
+                }
+            }
         }
     }
 

@@ -4,8 +4,11 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -20,6 +23,7 @@ class DataStoreWrappedKeyStoreTest {
 
     @Before
     fun cleanState() {
+        ensureStoreInitialized()
         store.delete()
     }
 
@@ -74,15 +78,27 @@ class DataStoreWrappedKeyStoreTest {
         assertArrayEquals(key, DataStoreWrappedKeyStore(dataStore).read())
     }
 
+    @Test
+    fun readOfCorruptBase64ReturnsEmptyBlobWithoutCrashing() {
+        runBlocking {
+            dataStore.edit { prefs ->
+                // Length % 4 == 1 is guaranteed to throw IllegalArgumentException in android.util.Base64.decode
+                prefs[stringPreferencesKey("wrapped_db_key")] = "a"
+            }
+        }
+
+        val read = store.read()
+        assertArrayEquals(ByteArray(0), read)
+    }
+
     companion object {
         // One DataStore instance per file, shared by every test in the class.
         private lateinit var dataStore: DataStore<Preferences>
         private lateinit var legacyDataStore: DataStore<Preferences>
         private lateinit var store: DataStoreWrappedKeyStore
 
-        @BeforeClass
-        @JvmStatic
-        fun createStore() {
+        private fun ensureStoreInitialized() {
+            if (::store.isInitialized) return
             val context = ApplicationProvider.getApplicationContext<Context>()
             val file = File(context.filesDir, "test_key_store.preferences_pb").apply { delete() }
             val legacyFile = File(context.filesDir, "test_legacy_store.preferences_pb").apply { delete() }

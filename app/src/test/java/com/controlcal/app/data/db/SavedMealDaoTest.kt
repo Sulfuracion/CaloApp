@@ -140,4 +140,18 @@ class SavedMealDaoTest : DaoTestBase() {
         assertEquals(2, updated2!!.meal.useCount)
         assertEquals(7000L, updated2.meal.lastUsedAt)
     }
+
+    @Test
+    fun searchByNameEscapesLikeWildcards() = runTest {
+        val dao = db.savedMealDao()
+        dao.insertMeal(SavedMealEntity(name = "Pan 100% integral", createdAt = 1000L, updatedAt = 1000L))
+        dao.insertMeal(SavedMealEntity(name = "Pan_especial", createdAt = 1000L, updatedAt = 1000L))
+        dao.insertMeal(SavedMealEntity(name = "Pan blanco", createdAt = 1000L, updatedAt = 1000L))
+
+        val percentResults = dao.searchByName("100\\%")
+        assertEquals(listOf("Pan 100% integral"), percentResults.map { it.meal.name })
+
+        val underscoreResults = dao.searchByName("\\_")
+        assertEquals(listOf("Pan_especial"), underscoreResults.map { it.meal.name })
+    }
 }

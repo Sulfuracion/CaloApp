@@ -120,5 +120,43 @@ class DatabaseKeyResolverTest {
         assertNotNull(capturedPlainKey)
         assertTrue(capturedPlainKey!!.all { it == 0.toByte() })
     }
+
+    @Test
+    fun transientKeystoreErrorDoesNotDeleteDataOrKey() {
+        val existingBlob = ByteArray(64) { 0x42 }
+        store.write(existingBlob)
+        var lostHandled = 0
+        var deleteCalled = false
+        val trackingStore = object : WrappedKeyStoreIO {
+            override fun read(): ByteArray? = store.read()
+            override fun write(wrapped: ByteArray) = store.write(wrapped)
+            override fun delete() {
+                deleteCalled = true
+                store.delete()
+            }
+        }
+        val unavailableCipher = object : KeyCipher {
+            override fun encrypt(plain: ByteArray): ByteArray = cipher.encrypt(plain)
+            override fun decrypt(data: ByteArray): ByteArray {
+                throw KeyUnavailableException("TEE busy")
+            }
+        }
+        val resolver = DatabaseKeyResolver(
+            keyStore = trackingStore,
+            keyManager = DbKeyManager(unavailableCipher, FakeSecureRandom(0x11)),
+            onKeyLost = { lostHandled++ },
+        )
+
+        try {
+            resolver.resolve()
+            throw AssertionError("Expected KeyUnavailableException")
+        } catch (_: KeyUnavailableException) {
+            // Expected: transient error propagates without wiping data
+        }
+
+        assertEquals(0, lostHandled)
+        assertTrue(!deleteCalled)
+        assertArrayEquals(existingBlob, store.read())
+    }
 }
 

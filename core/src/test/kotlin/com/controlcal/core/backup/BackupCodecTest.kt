@@ -211,6 +211,16 @@ class BackupCodecTest {
         BackupCodec.decrypt(encrypted, samplePassword)
     }
 
+    @Test(expected = InvalidBackupFormatException::class)
+    fun decrypt_excessiveIterations_throwsInvalidBackupFormatException() {
+        val encrypted = BackupCodec.encrypt(samplePayload, samplePassword, iterations = 100_000)
+        val buffer = ByteBuffer.wrap(encrypted).order(ByteOrder.BIG_ENDIAN)
+        buffer.position(8)
+        buffer.putInt(BackupCodec.MAX_PBKDF2_ITERATIONS + 1)
+
+        BackupCodec.decrypt(encrypted, samplePassword)
+    }
+
     @Test
     fun extractSummary_returnsCorrectCounts() {
         val summary = BackupCodec.extractSummary(samplePayload)

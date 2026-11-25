@@ -162,8 +162,9 @@ class ProductConfirmationViewModel(
     fun onKcalChanged(value: String) {
         _uiState.update { current ->
             val parsed = NumberFormatHelper.parseDecimal(value)
+            val allowBlank = current.source == ProductSource.MANUAL && current.editingProductId == null
             val error = when {
-                value.isBlank() -> UiText.StringResource(R.string.confirm_product_field_required)
+                value.isBlank() -> if (allowBlank) null else UiText.StringResource(R.string.confirm_product_field_required)
                 parsed == null -> UiText.StringResource(R.string.confirm_product_field_invalid_number)
                 parsed < 0 -> UiText.StringResource(R.string.confirm_product_field_non_negative)
                 else -> null
@@ -176,8 +177,9 @@ class ProductConfirmationViewModel(
     fun onProteinChanged(value: String) {
         _uiState.update { current ->
             val parsed = NumberFormatHelper.parseDecimal(value)
+            val allowBlank = current.source == ProductSource.MANUAL && current.editingProductId == null
             val error = when {
-                value.isBlank() -> UiText.StringResource(R.string.confirm_product_field_required)
+                value.isBlank() -> if (allowBlank) null else UiText.StringResource(R.string.confirm_product_field_required)
                 parsed == null -> UiText.StringResource(R.string.confirm_product_field_invalid_number)
                 parsed < 0 -> UiText.StringResource(R.string.confirm_product_field_non_negative)
                 else -> null
@@ -190,8 +192,9 @@ class ProductConfirmationViewModel(
     fun onCarbsChanged(value: String) {
         _uiState.update { current ->
             val parsed = NumberFormatHelper.parseDecimal(value)
+            val allowBlank = current.source == ProductSource.MANUAL && current.editingProductId == null
             val error = when {
-                value.isBlank() -> UiText.StringResource(R.string.confirm_product_field_required)
+                value.isBlank() -> if (allowBlank) null else UiText.StringResource(R.string.confirm_product_field_required)
                 parsed == null -> UiText.StringResource(R.string.confirm_product_field_invalid_number)
                 parsed < 0 -> UiText.StringResource(R.string.confirm_product_field_non_negative)
                 else -> null
@@ -204,8 +207,9 @@ class ProductConfirmationViewModel(
     fun onFatChanged(value: String) {
         _uiState.update { current ->
             val parsed = NumberFormatHelper.parseDecimal(value)
+            val allowBlank = current.source == ProductSource.MANUAL && current.editingProductId == null
             val error = when {
-                value.isBlank() -> UiText.StringResource(R.string.confirm_product_field_required)
+                value.isBlank() -> if (allowBlank) null else UiText.StringResource(R.string.confirm_product_field_required)
                 parsed == null -> UiText.StringResource(R.string.confirm_product_field_invalid_number)
                 parsed < 0 -> UiText.StringResource(R.string.confirm_product_field_non_negative)
                 else -> null
@@ -404,17 +408,46 @@ class ProductConfirmationViewModel(
         val state = _uiState.value
         if (state.isSaving) return
         val name = state.name.trim()
-        val kcal = NumberFormatHelper.parseDecimal(state.kcal100g)
-        val protein = NumberFormatHelper.parseDecimal(state.protein100g)
-        val carbs = NumberFormatHelper.parseDecimal(state.carbs100g)
-        val fat = NumberFormatHelper.parseDecimal(state.fat100g)
+        val isCreating = state.editingProductId == null
+        val allowBlankMacros = state.source == ProductSource.MANUAL && isCreating
+        val kcal = if (allowBlankMacros && state.kcal100g.isBlank()) 0.0 else NumberFormatHelper.parseDecimal(state.kcal100g)
+        val protein = if (allowBlankMacros && state.protein100g.isBlank()) 0.0 else NumberFormatHelper.parseDecimal(state.protein100g)
+        val carbs = if (allowBlankMacros && state.carbs100g.isBlank()) 0.0 else NumberFormatHelper.parseDecimal(state.carbs100g)
+        val fat = if (allowBlankMacros && state.fat100g.isBlank()) 0.0 else NumberFormatHelper.parseDecimal(state.fat100g)
+
+        val fiber = if (state.fiber100g.isBlank()) {
+            if (isCreating) 0.0 else null
+        } else {
+            NumberFormatHelper.parseDecimal(state.fiber100g)
+        }
+        val sugars = if (state.sugars100g.isBlank()) {
+            if (isCreating) 0.0 else null
+        } else {
+            NumberFormatHelper.parseDecimal(state.sugars100g)
+        }
+        val satFat = if (state.satFat100g.isBlank()) {
+            if (isCreating) 0.0 else null
+        } else {
+            NumberFormatHelper.parseDecimal(state.satFat100g)
+        }
+        val salt = if (state.salt100g.isBlank()) {
+            if (isCreating) 0.0 else null
+        } else {
+            NumberFormatHelper.parseDecimal(state.salt100g)
+        }
+
+        val hasInvalidOptional = (state.fiber100g.isNotBlank() && (fiber == null || fiber < 0)) ||
+            (state.sugars100g.isNotBlank() && (sugars == null || sugars < 0)) ||
+            (state.satFat100g.isNotBlank() && (satFat == null || satFat < 0)) ||
+            (state.salt100g.isNotBlank() && (salt == null || salt < 0))
 
         if (name.isEmpty() || kcal == null || kcal < 0 ||
             protein == null || protein < 0 ||
             carbs == null || carbs < 0 ||
-            fat == null || fat < 0
+            fat == null || fat < 0 ||
+            hasInvalidOptional
         ) {
-            // Highlight validation errors on mandatory fields
+            // Highlight validation errors on mandatory/invalid fields
             _uiState.update {
                 it.copy(
                     nameError = if (name.isEmpty()) UiText.StringResource(R.string.confirm_product_field_required) else it.nameError,
@@ -422,6 +455,10 @@ class ProductConfirmationViewModel(
                     proteinError = if (protein == null || protein < 0) UiText.StringResource(R.string.confirm_product_field_required) else it.proteinError,
                     carbsError = if (carbs == null || carbs < 0) UiText.StringResource(R.string.confirm_product_field_required) else it.carbsError,
                     fatError = if (fat == null || fat < 0) UiText.StringResource(R.string.confirm_product_field_required) else it.fatError,
+                    fiberError = if (state.fiber100g.isNotBlank() && (fiber == null || fiber < 0)) UiText.StringResource(R.string.confirm_product_field_invalid_number) else it.fiberError,
+                    sugarsError = if (state.sugars100g.isNotBlank() && (sugars == null || sugars < 0)) UiText.StringResource(R.string.confirm_product_field_invalid_number) else it.sugarsError,
+                    satFatError = if (state.satFat100g.isNotBlank() && (satFat == null || satFat < 0)) UiText.StringResource(R.string.confirm_product_field_invalid_number) else it.satFatError,
+                    saltError = if (state.salt100g.isNotBlank() && (salt == null || salt < 0)) UiText.StringResource(R.string.confirm_product_field_invalid_number) else it.saltError,
                 )
             }
             return
@@ -454,10 +491,10 @@ class ProductConfirmationViewModel(
                     protein100g = protein,
                     carbs100g = carbs,
                     fat100g = fat,
-                    fiber100g = NumberFormatHelper.parseDecimal(state.fiber100g),
-                    sugars100g = NumberFormatHelper.parseDecimal(state.sugars100g),
-                    satFat100g = NumberFormatHelper.parseDecimal(state.satFat100g),
-                    salt100g = NumberFormatHelper.parseDecimal(state.salt100g),
+                    fiber100g = fiber,
+                    sugars100g = sugars,
+                    satFat100g = satFat,
+                    salt100g = salt,
                     isLiquid = state.isLiquid,
                     inPantry = state.inPantry,
                     minG = state.minG,

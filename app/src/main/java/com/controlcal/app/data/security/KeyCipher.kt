@@ -1,8 +1,12 @@
 package com.controlcal.app.data.security
 
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -21,8 +25,14 @@ interface KeyCipher {
     fun decrypt(data: ByteArray): ByteArray
 }
 
-/** The wrapped key cannot be decrypted (keystore key lost or blob corrupt). */
+/** The wrapped key can never be decrypted again (keystore key gone/invalidated or blob corrupt). */
 class KeyWrapException(message: String, cause: Throwable? = null) : Exception(message, cause)
+
+/**
+ * The Keystore failed in a way that may be temporary. The wrapped key may still be valid,
+ * so callers must NOT treat this as key loss and must NOT delete any data.
+ */
+class KeyUnavailableException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /**
  * AES-256-GCM wrapper backed by a non-exportable key held in the Android
@@ -31,33 +41,54 @@ class KeyWrapException(message: String, cause: Throwable? = null) : Exception(me
  */
 class KeystoreKeyCipher @Inject constructor() : KeyCipher {
 
-    private val alias: String = KEY_ALIAS
-
     override fun encrypt(plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val iv = cipher.iv
         return iv + cipher.doFinal(plain)
     }
 
-    override fun decrypt(data: ByteArray): ByteArray = try {
-        require(data.size > IV_LENGTH_BYTES) { "Wrapped key blob too short" }
-        val iv = data.copyOfRange(0, IV_LENGTH_BYTES)
-        val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_LENGTH_BITS, iv))
-        cipher.doFinal(data, IV_LENGTH_BYTES, data.size - IV_LENGTH_BYTES)
-    } catch (e: Exception) {
-        throw KeyWrapException("Cannot unwrap database key", e)
+    override fun decrypt(data: ByteArray): ByteArray {
+        if (data.size <= IV_LENGTH_BYTES) {
+            throw KeyWrapException("Wrapped key blob too short")
+        }
+        val key = try {
+            loadKey()
+        } catch (e: GeneralSecurityException) {
+            throw KeyUnavailableException("Keystore could not be read", e)
+        } catch (e: ProviderException) {
+            throw KeyUnavailableException("Keystore provider failure", e)
+        } ?: throw KeyWrapException("Keystore key not found")
+
+        return try {
+            val iv = data.copyOfRange(0, IV_LENGTH_BYTES)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_LENGTH_BITS, iv))
+            cipher.doFinal(data, IV_LENGTH_BYTES, data.size - IV_LENGTH_BYTES)
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            throw KeyWrapException("Keystore key permanently invalidated", e)
+        } catch (e: AEADBadTagException) {
+            throw KeyWrapException("Wrapped key does not authenticate", e)
+        } catch (e: GeneralSecurityException) {
+            throw KeyUnavailableException("Keystore cipher failure", e)
+        } catch (e: ProviderException) {
+            throw KeyUnavailableException("Keystore provider failure", e)
+        }
     }
 
-    /** Gets the keystore key, generating it on first use. */
-    private fun key(): SecretKey {
+    /** Returns the existing keystore key, or null if the alias does not exist. Never creates one. */
+    private fun loadKey(): SecretKey? {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        (keyStore.getKey(alias, null) as? SecretKey)?.let { return it }
+        return keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+    }
+
+    /** Gets the keystore key, generating it on first use (encryption only). */
+    private fun getOrCreateKey(): SecretKey {
+        loadKey()?.let { return it }
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
-                alias,
+                KEY_ALIAS,
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)

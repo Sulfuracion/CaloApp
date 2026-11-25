@@ -31,6 +31,7 @@ object BackupCodec {
     val MAGIC_BYTES = byteArrayOf('C'.code.toByte(), 'C'.code.toByte(), 'B'.code.toByte(), 'K'.code.toByte())
     const val CURRENT_FORMAT_VERSION = 1
     const val PBKDF2_ITERATIONS = 600_000
+    const val MAX_PBKDF2_ITERATIONS = 5_000_000
     const val SALT_LENGTH_BYTES = 16
     const val IV_LENGTH_BYTES = 12
     const val GCM_TAG_LENGTH_BITS = 128
@@ -114,8 +115,8 @@ object BackupCodec {
         }
 
         val iterations = headerBuffer.getInt()
-        if (iterations < 100_000) {
-            throw InvalidBackupFormatException("Número de iteraciones insuficiente o manipulado: $iterations")
+        if (iterations < 100_000 || iterations > MAX_PBKDF2_ITERATIONS) {
+            throw InvalidBackupFormatException("Número de iteraciones fuera de rango: $iterations")
         }
 
         val salt = ByteArray(SALT_LENGTH_BYTES)

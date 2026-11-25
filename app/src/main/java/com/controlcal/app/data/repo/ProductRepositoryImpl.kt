@@ -21,10 +21,13 @@ class ProductRepositoryImpl @Inject constructor(
         productDao.getByBarcode(barcode)?.toDomain()
 
     override suspend fun searchByName(prefix: String): List<Product> =
-        productDao.searchByName(prefix).map { it.toDomain() }
+        productDao.searchByName(escapeLike(prefix)).map { it.toDomain() }
 
     override suspend fun search(query: String): List<Product> =
-        productDao.search(query).map { it.toDomain() }
+        productDao.search(escapeLike(query)).map { it.toDomain() }
+
+    private fun escapeLike(raw: String): String =
+        raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     override suspend fun getActiveProducts(): List<Product> =
         productDao.activeProducts().map { it.toDomain() }

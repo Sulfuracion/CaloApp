@@ -37,8 +37,8 @@ class SupplementActionReceiver : BroadcastReceiver() {
 
         if (supplementId == -1L) return
 
-        val scheduledDate = LocalDate.parse(scheduledDateStr)
-        val scheduledTime = LocalTime.parse(scheduledTimeStr)
+        val scheduledDate = runCatching { LocalDate.parse(scheduledDateStr) }.getOrNull() ?: return
+        val scheduledTime = runCatching { LocalTime.parse(scheduledTimeStr) }.getOrNull() ?: return
 
         if (notificationId != -1) {
             notificationHelper.cancelNotification(notificationId)
@@ -52,12 +52,14 @@ class SupplementActionReceiver : BroadcastReceiver() {
                 val pendingResult = goAsync()
                 CoroutineScope(ioDispatcher).launch {
                     try {
-                        supplementRepository.recordIntake(
-                            supplementId = supplementId,
-                            scheduledDate = scheduledDate,
-                            scheduledTime = scheduledTime,
-                            status = IntakeStatus.TAKEN,
-                        )
+                        runCatching {
+                            supplementRepository.recordIntake(
+                                supplementId = supplementId,
+                                scheduledDate = scheduledDate,
+                                scheduledTime = scheduledTime,
+                                status = IntakeStatus.TAKEN,
+                            )
+                        }
                     } finally {
                         pendingResult?.finish()
                     }

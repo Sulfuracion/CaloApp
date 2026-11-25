@@ -327,10 +327,45 @@ class OffClientMappingTest {
 
         assertEquals("ControlCal/1.0 (cambiar@gmail.com)", recordedUserAgent)
         assertNotNull(recordedUrl)
-        assertTrue(recordedUrl!!.contains("search_terms=avena+integral"))
+        assertTrue(
+            recordedUrl!!.contains("search_terms=avena%20integral") ||
+                recordedUrl!!.contains("search_terms=avena+integral"),
+        )
         assertTrue(recordedUrl!!.contains("fields=code%2Cproduct_name%2Cbrands%2Cnutriments%2Cquantity%2Cserving_size") || recordedUrl!!.contains("fields=code,product_name,brands,nutriments,quantity,serving_size"))
         assertTrue(recordedUrl!!.contains("page_size=20"))
         assertTrue(recordedUrl!!.contains("tagtype_0=countries&tag_contains_0=contains&tag_0=spain"))
+    }
+
+    @Test
+    fun offClient_getProductByBarcode_invalidBarcodeReturnsNotFoundWithoutNetworkCall() = runBlocking {
+        var networkCalled = false
+        val mockClient = createMockOkHttpClient {
+            networkCalled = true
+            throw AssertionError("Network should not be called for invalid barcode")
+        }
+        val offClient = OffClientImpl(mockClient, mapper)
+
+        assertTrue(offClient.getProductByBarcode("../etc/passwd") is OffSearchResult.NotFound)
+        assertTrue(offClient.getProductByBarcode("1234567") is OffSearchResult.NotFound)
+        assertFalse(networkCalled)
+    }
+
+    @Test
+    fun offClient_getProductByBarcode_oversizedResponseReturnsError() = runBlocking {
+        val oversized = "a".repeat(1_000_005)
+        val mockClient = createMockOkHttpClient { chain ->
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(oversized.toResponseBody("application/json".toMediaType()))
+                .build()
+        }
+        val offClient = OffClientImpl(mockClient, mapper)
+
+        val result = offClient.getProductByBarcode("8410000000001")
+        assertTrue(result is OffSearchResult.Error)
     }
 
     @Test
