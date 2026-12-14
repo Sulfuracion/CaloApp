@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-11-25
+Última actualización: 2026-12-14
 
 Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general completadas)
 
@@ -176,6 +176,7 @@ Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general 
   5) **Escape de comodines `LIKE`**: cláusula `ESCAPE '\'` en `SavedMealDao.searchByName`, `ProductDao.searchByName` y `ProductDao.search`, escapando `\`, `%` y `_` en `SavedMealRepositoryImpl` y `ProductRepositoryImpl`, con tests en `SavedMealDaoTest` y `ProductDaoTest`.
   6) **Health Connect**: re-lanzamiento de `CancellationException` en `HealthConnectManager.hasStepsPermission` y `readStepsForDate`.
   7) **Documentación**: actualización de `README.md` eliminando menciones inexactas y reflejando el alcance real de cifrado y Health Connect (`READ_STEPS`).
+- 2026-12-14: Actualización de `README.md` para reflejar el estado real del proyecto antes de su publicación en LinkedIn: estado de desarrollo en uso diario, funcionalidades completas (copias de seguridad cifradas AES-256-GCM/PBKDF2, recetas con cálculo por 100 g y detección de ciclos, comidas guardadas y configurables, suplementos con recordatorios privados, perfil y cálculo de gasto energético, sistema de diseño claro/OLED), árbol real de paquetes de `:core` y `:app`, y tabla de stack técnico actualizada (ML Kit Text Recognition, Health Connect, SplashScreen y suite de tests).
 
 ## Versiones fijadas
 
