@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.controlcal.app.R
@@ -184,7 +186,7 @@ fun MealDetailScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box {
+                        Box(modifier = Modifier.weight(1f, fill = false)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
@@ -197,6 +199,9 @@ fun MealDetailScreen(
                                     text = uiState.currentMealName,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
@@ -224,7 +229,7 @@ fun MealDetailScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -242,9 +247,11 @@ fun MealDetailScreen(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = uiState.formattedMealTime,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -258,7 +265,10 @@ fun MealDetailScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onBack) {
+                    TextButton(
+                        onClick = onBack,
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                    ) {
                         Text(
                             text = stringResource(R.string.meal_detail_done_action),
                             style = MaterialTheme.typography.titleMedium,

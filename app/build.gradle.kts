@@ -102,6 +102,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.health.connect)
+    implementation(libs.mi.ui)
 
     testImplementation(libs.junit)
     testImplementation(kotlin("test"))
@@ -110,4 +111,10 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(libs.androidx.room.testing)
+}
+
+configurations.configureEach {
+    if (name.startsWith("hiltAnnotationProcessor") || name.startsWith("ksp")) {
+        resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:${libs.versions.kotlinMetadataJvm.get()}")
+    }
 }

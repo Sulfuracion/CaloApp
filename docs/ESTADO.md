@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 2026-12-14
+Última actualización: 2026-12-15
 
 Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general completadas)
 
@@ -177,12 +177,13 @@ Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general 
   6) **Health Connect**: re-lanzamiento de `CancellationException` en `HealthConnectManager.hasStepsPermission` y `readStepsForDate`.
   7) **Documentación**: actualización de `README.md` eliminando menciones inexactas y reflejando el alcance real de cifrado y Health Connect (`READ_STEPS`).
 - 2026-12-14: Actualización de `README.md` para reflejar el estado real del proyecto antes de su publicación en LinkedIn: estado de desarrollo en uso diario, funcionalidades completas (copias de seguridad cifradas AES-256-GCM/PBKDF2, recetas con cálculo por 100 g y detección de ciclos, comidas guardadas y configurables, suplementos con recordatorios privados, perfil y cálculo de gasto energético, sistema de diseño claro/OLED), árbol real de paquetes de `:core` y `:app`, y tabla de stack técnico actualizada (ML Kit Text Recognition, Health Connect, SplashScreen y suite de tests).
+- 2026-12-15: Integración inicial de la librería local `mi:ui:0.1.0` en la rama `usar-libreria`. Se añadió `mavenLocal()` en `settings.gradle.kts`, `mi:ui:0.1.0` en `:app`, actualización de Kotlin + plugin Compose a `2.5.0` (con `kotlin-metadata-jvm:2.5.0` forzado en `hiltAnnotationProcessor*` y `ksp*` para compatibilidad con Hilt 2.60.1), `MiTema` envolviendo `ControlCalTheme` en `MainActivity`, y migración visual exclusiva de la pantalla «Hoy» (`DailyPanelScreen.kt` y `QuickLogQuantityDialog.kt`) a `LocalColores`, `LocalTipografia`, `Tokens`, `MiTarjeta`, `MiBoton`, `MiBotonRedondo`, `MiCampo`, `MiAvisoEnSitio` y `MiAvisoFlotanteContenido`. Además, se elevó la barra de navegación a `MainActivity` usando `AnimatedBottomNavBar` (píldora activa deslizante entre pestañas, icono y etiqueta visibles en columna compacta de 56 dp sin línea inferior y barra centrada con ancho máximo de 352 dp sobre tokens y `PestanaNavegacion` de `mi:ui`) junto con `AnimatedContent` entre destinos, manteniendo las 4 pestañas principales (*Hoy*, *Despensa*, *Peso* y *Ajustes*) y llevando siempre al día en curso al pulsar *Hoy* (`dailyPanelViewModel.onSelectToday()`). En `MealDetailScreen`, se corrigió la cabecera para evitar el salto de línea en la hora (`maxLines = 1`, `softWrap = false`, `tnum` y ajuste de pesos). Los componentes sin equivalente en la librería (anillo de calorías, mini-anillo de pasos, barras de macros, píldoras de sugerencia, chip de estado, pestañas segmentadas y tarjeta de agua) se mantuvieron sin copiarlos ni modificar el resto de pantallas. Verificado con `:core:test`, `testDebugUnitTest`, `lintDebug` y `assembleDebug` en verde.
 
 ## Versiones fijadas
 
 - Gradle (wrapper): 9.8.0 (comprobado 2026-10-06 en gradle.org/releases)
 - AGP: 9.2.1 (comprobado 2026-10-06 en Google Maven; compatible con Android Studio del humano)
-- Kotlin + plugin Compose: 2.4.20 (comprobado 2026-10-06 en kotlinlang.org/docs/releases)
+- Kotlin + plugin Compose: 2.5.0 (actualizado 2026-12-15 desde 2.4.20 para alinear con `mi:ui:0.1.0`, comprobado en kotlinlang.org)
 - Compose BOM: 2026.09.00 (comprobado 2026-06 en Google Maven)
 - CameraX: 1.6.2 (comprobado 2026-10-06 en Google Maven)
 - ML Kit Barcode Scanning (bundled): 17.3.0 (comprobado 2026-10-06 en Google Maven)
@@ -204,6 +205,8 @@ Fase actual: M (fases 0 a 5, fase M, revisión de seguridad y revisión general 
 - kotlin-test: usa la versión del compilador Kotlin (solo en tests)
 - `androidx.health.connect:connect-client`: 1.1.0 (comprobado 2026-11-02 en Google Maven)
 - `androidx.core:core-splashscreen`: 1.2.0 (comprobado 2026-11-20 en Google Maven)
+- `mi:ui`: 0.1.0 (repositorio Maven local `~/.m2/repository`, integrado 2026-12-15 en rama `usar-libreria`)
+- `org.jetbrains.kotlin:kotlin-metadata-jvm`: 2.5.0 (forzado solo en `hiltAnnotationProcessor*` y `ksp*` para leer metadatos 2.5.0 de `mi:ui:0.1.0`, comprobado 2026-12-15 en Maven Central)
 - compileSdk: 37.2 (Android 17), minSdk: 28, targetSdk: 36 (fijado 2026-10-06)
 
 ## Problemas abiertos

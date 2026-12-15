@@ -23,34 +23,36 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,34 +61,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.controlcal.app.R
 import com.controlcal.app.ui.components.CaloCalorieRing
-import com.controlcal.app.ui.components.CaloCard
-import com.controlcal.app.ui.components.CaloCircleIconButton
-import com.controlcal.app.ui.components.CaloGroupedCard
-import com.controlcal.app.ui.components.CaloInsetDivider
-import com.controlcal.app.ui.components.CaloInsightCard
 import com.controlcal.app.ui.components.CaloMacroBar
 import com.controlcal.app.ui.components.CaloMiniRing
-import com.controlcal.app.ui.components.CaloNeutralButton
-import com.controlcal.app.ui.components.CaloPrimaryButton
 import com.controlcal.app.ui.components.CaloSegmentedTabs
 import com.controlcal.app.ui.components.CaloStatusChip
 import com.controlcal.app.ui.components.CaloStatusLevel
-import com.controlcal.app.ui.components.CaloTextActionButton
-import com.controlcal.app.ui.components.CaloTonalButton
 import com.controlcal.app.ui.components.CaloWaterCard
 import com.controlcal.app.ui.feedback.HandleFeedbackEvents
-import com.controlcal.app.ui.theme.CaloShapes
-import com.controlcal.app.ui.theme.CaloSpacing
-import com.controlcal.app.ui.theme.CaloTextStyles
-import com.controlcal.app.ui.theme.CaloTheme
 import com.controlcal.core.date.DateHelper
 import com.controlcal.core.model.DayType
 import com.controlcal.core.model.DefaultMealIds
@@ -94,6 +81,18 @@ import com.controlcal.core.nutrition.NumberFormatHelper
 import com.controlcal.core.suggest.QuickLogSuggestion
 import com.controlcal.core.tdee.TdeeCalculationResult
 import com.controlcal.core.tdee.TdeeGoalProposal
+import kotlinx.coroutines.flow.collectLatest
+import mi.ui.LocalColores
+import mi.ui.LocalTipografia
+import mi.ui.MiAvisoEnSitio
+import mi.ui.MiAvisoFlotanteContenido
+import mi.ui.MiBoton
+import mi.ui.MiBotonRedondo
+import mi.ui.MiCampo
+import mi.ui.MiTarjeta
+import mi.ui.TipoAvisoEnSitio
+import mi.ui.TipoBoton
+import mi.ui.Tokens
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -202,7 +201,8 @@ fun DailyPanelScreen(
     onUseFormulaAsGoalProposal: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     var showOptionsMenu by remember { mutableStateOf(false) }
 
     val currentYear = remember { DateHelper.getToday().year }
@@ -220,14 +220,14 @@ fun DailyPanelScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = colors.bg,
+        containerColor = colores.fondo,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = appBarTitle,
-                        style = CaloTextStyles.TitleL,
-                        color = colors.ink,
+                        style = tipografia.tituloDePantalla,
+                        color = colores.texto,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -237,14 +237,14 @@ fun DailyPanelScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_macro_tetris),
                             contentDescription = stringResource(R.string.daily_panel_tetris_action),
-                            tint = colors.ink,
+                            tint = colores.texto,
                         )
                     }
                     IconButton(onClick = onNavigateToWeight) {
                         Icon(
                             painter = painterResource(R.drawable.ic_scale),
                             contentDescription = stringResource(R.string.weight_navigate_action),
-                            tint = colors.ink,
+                            tint = colores.texto,
                         )
                     }
                     Box {
@@ -252,21 +252,21 @@ fun DailyPanelScreen(
                             Icon(
                                 painter = painterResource(R.drawable.ic_more_vert),
                                 contentDescription = stringResource(R.string.meal_detail_options_menu),
-                                tint = colors.ink,
+                                tint = colores.texto,
                             )
                         }
                         DropdownMenu(
                             expanded = showOptionsMenu,
                             onDismissRequest = { showOptionsMenu = false },
-                            containerColor = colors.surfaceRaised,
+                            containerColor = colores.tarjeta,
                         ) {
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.pantry_action), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.pantry_action), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pantry),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -276,12 +276,12 @@ fun DailyPanelScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.recipes_title), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.recipes_title), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_recipe),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -291,12 +291,12 @@ fun DailyPanelScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.saved_meals_action), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.saved_meals_action), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_repeat),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -306,12 +306,12 @@ fun DailyPanelScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.supplements_action), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.supplements_action), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_pill),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -321,12 +321,12 @@ fun DailyPanelScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.daily_panel_copy_yesterday_action), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.daily_panel_copy_yesterday_action), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_copy),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -336,12 +336,12 @@ fun DailyPanelScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(R.string.settings_action), color = colors.ink) },
+                                text = { Text(text = stringResource(R.string.settings_action), color = colores.texto) },
                                 leadingIcon = {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_settings),
                                         contentDescription = null,
-                                        tint = colors.ink,
+                                        tint = colores.texto,
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
@@ -354,33 +354,50 @@ fun DailyPanelScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.bg,
-                    scrolledContainerColor = colors.bg,
-                    titleContentColor = colors.ink,
-                    actionIconContentColor = colors.ink,
+                    containerColor = colores.fondo,
+                    scrolledContainerColor = colores.fondo,
+                    titleContentColor = colores.texto,
+                    actionIconContentColor = colores.texto,
                 ),
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onNavigateToScanner,
-                shape = CircleShape,
-                containerColor = colors.brandStrong,
-                contentColor = colors.onBrand,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 8.dp,
-                    pressedElevation = 10.dp,
-                ),
-                modifier = Modifier.size(56.dp),
-            ) {
+            MiBotonRedondo(
+                descripcionDeContenido = stringResource(R.string.daily_panel_scanner_action),
+                alPulsar = onNavigateToScanner,
+                esPrincipal = true,
+            ) { colorIcono ->
                 Icon(
                     painter = painterResource(R.drawable.ic_document_scanner),
-                    contentDescription = stringResource(R.string.daily_panel_scanner_action),
+                    contentDescription = null,
+                    tint = colorIcono,
                     modifier = Modifier.size(24.dp),
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                val textoAccion = data.visuals.actionLabel
+                val modAviso = Modifier.padding(
+                    horizontal = Tokens.espacioPantallaHorizontal,
+                    vertical = Tokens.espacioPantallaVertical,
+                )
+                if (textoAccion != null) {
+                    MiAvisoFlotanteContenido(
+                        mensaje = data.visuals.message,
+                        textoAccion = textoAccion,
+                        alDeshacer = { data.performAction() },
+                        modifier = modAviso,
+                    )
+                } else {
+                    MiAvisoFlotanteContenido(
+                        mensaje = data.visuals.message,
+                        alDeshacer = null,
+                        modifier = modAviso,
+                    )
+                }
+            }
+        },
     ) { innerPadding ->
         var totalDragX by remember { mutableFloatStateOf(0f) }
         val density = LocalDensity.current
@@ -410,12 +427,12 @@ fun DailyPanelScreen(
                     )
                 },
             contentPadding = PaddingValues(
-                start = CaloSpacing.Space4,
-                end = CaloSpacing.Space4,
-                top = CaloSpacing.Space2,
+                start = Tokens.espacioPantallaHorizontal,
+                end = Tokens.espacioPantallaHorizontal,
+                top = Tokens.espacioPantallaVertical,
                 bottom = 112.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(CaloSpacing.Space3),
+            verticalArrangement = Arrangement.spacedBy(Tokens.espacioEntreTarjetas),
         ) {
             item(key = "date_navigator") {
                 DateNavigatorRow(
@@ -556,27 +573,28 @@ private fun DateNavigatorRow(
     onDateSelected: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     var showDatePicker by remember { mutableStateOf(false) }
 
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
     ) {
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space1),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.espacioBarraRelleno),
         ) {
             IconButton(
                 onClick = onPreviousDay,
-                modifier = Modifier.size(CaloSpacing.Space12),
+                modifier = Modifier.size(Tokens.medidaZonaTactil),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_left),
                     contentDescription = stringResource(R.string.daily_panel_previous_day),
-                    tint = colors.ink,
+                    tint = colores.texto,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -584,28 +602,28 @@ private fun DateNavigatorRow(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = CaloSpacing.Space12)
-                    .clip(CaloShapes.Pill)
-                    .background(colors.surface2)
+                    .heightIn(min = Tokens.medidaZonaTactil)
+                    .clip(RoundedCornerShape(Tokens.radioPildora))
+                    .background(colores.tarjetaInterior)
                     .clickable(
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.date_picker_select_date),
                         onClick = { showDatePicker = true },
                     )
-                    .padding(horizontal = CaloSpacing.Space4, vertical = 10.dp),
+                    .padding(horizontal = Tokens.espacioCampoHorizontal, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_calendar),
                     contentDescription = null,
-                    tint = colors.inkMuted,
+                    tint = colores.textoSecundario,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = dateFormatted,
-                    style = CaloTextStyles.Label,
-                    color = colors.ink,
+                    style = tipografia.textoMedio,
+                    color = colores.texto,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -613,38 +631,23 @@ private fun DateNavigatorRow(
 
             IconButton(
                 onClick = onNextDay,
-                modifier = Modifier.size(CaloSpacing.Space12),
+                modifier = Modifier.size(Tokens.medidaZonaTactil),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_chevron_right),
                     contentDescription = stringResource(R.string.daily_panel_next_day),
-                    tint = colors.ink,
+                    tint = colores.texto,
                     modifier = Modifier.size(22.dp),
                 )
             }
         }
 
         if (!isToday) {
-            Surface(
-                modifier = Modifier
-                    .heightIn(min = CaloSpacing.Space12)
-                    .clip(CaloShapes.Pill)
-                    .clickable(role = Role.Button, onClick = onSelectToday),
-                shape = CaloShapes.Pill,
-                color = colors.brandSoft,
-                contentColor = colors.brandInk,
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = CaloSpacing.Space4, vertical = 10.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.daily_panel_today),
-                        style = CaloTextStyles.Label,
-                        maxLines = 1,
-                    )
-                }
-            }
+            MiBoton(
+                texto = stringResource(R.string.daily_panel_today),
+                alPulsar = onSelectToday,
+                tipo = TipoBoton.Secundario,
+            )
         }
     }
 
@@ -658,22 +661,24 @@ private fun DateNavigatorRow(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(
-                    onClick = {
+                MiBoton(
+                    texto = stringResource(R.string.date_picker_confirm),
+                    alPulsar = {
                         datePickerState.selectedDateMillis?.let { millis ->
                             val selected = DateHelper.utcMillisToLocalDate(millis)
                             onDateSelected(selected)
                         }
                         showDatePicker = false
                     },
-                ) {
-                    Text(text = stringResource(R.string.date_picker_confirm))
-                }
+                    tipo = TipoBoton.Principal,
+                )
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text(text = stringResource(R.string.daily_panel_cancel_action))
-                }
+                MiBoton(
+                    texto = stringResource(R.string.daily_panel_cancel_action),
+                    alPulsar = { showDatePicker = false },
+                    tipo = TipoBoton.Texto,
+                )
             },
         ) {
             DatePicker(state = datePickerState)
@@ -688,7 +693,8 @@ private fun DailySummaryCard(
     onNavigateToMacroTetris: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     val totals = uiState.dayTotals.totals
     val targetProfile = uiState.activeGoalProfile
     val remaining = uiState.dayRemaining
@@ -707,7 +713,7 @@ private fun DailySummaryCard(
         CaloStatusLevel.ALERT -> stringResource(R.string.ds_status_alert)
     }
 
-    CaloCard(modifier = modifier) {
+    MiTarjeta(modifier = modifier) {
         // Card header: category icon + title + unified StatusChip
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -716,18 +722,18 @@ private fun DailySummaryCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_fire),
                     contentDescription = null,
-                    tint = colors.brand,
+                    tint = colores.accion,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
                     text = stringResource(R.string.ds_calories_title),
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
             }
             if (targetKcal > 0.0) {
@@ -738,7 +744,7 @@ private fun DailySummaryCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(CaloSpacing.Space4))
+        Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
 
         // DayType segmented pill (TopTabs style)
         CaloSegmentedTabs(
@@ -751,7 +757,7 @@ private fun DailySummaryCard(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Spacer(modifier = Modifier.height(CaloSpacing.Space5))
+        Spacer(modifier = Modifier.height(Tokens.espacioTarjeta))
 
         // Hero CalorieRing (210 dp, stroke 20 dp)
         Box(
@@ -769,50 +775,41 @@ private fun DailySummaryCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(CaloSpacing.Space5))
+        Spacer(modifier = Modifier.height(Tokens.espacioTarjeta))
 
         // Three MacroBars in exact design system order: Protein, Carbs, Fat
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(CaloSpacing.Space3),
+            verticalArrangement = Arrangement.spacedBy(Tokens.espacioEntreMacros),
         ) {
             CaloMacroBar(
                 label = stringResource(R.string.daily_panel_protein_label),
                 consumedGrams = totals.protein,
                 targetGrams = targetProfile?.proteinG ?: 0.0,
-                barColor = colors.protein,
+                barColor = colores.proteina,
             )
             CaloMacroBar(
                 label = stringResource(R.string.daily_panel_carbs_label),
                 consumedGrams = totals.carbs,
                 targetGrams = targetProfile?.carbsG ?: 0.0,
-                barColor = colors.carbs,
+                barColor = colores.carbohidratos,
             )
             CaloMacroBar(
                 label = stringResource(R.string.daily_panel_fat_label),
                 consumedGrams = totals.fat,
                 targetGrams = targetProfile?.fatG ?: 0.0,
-                barColor = colors.fat,
+                barColor = colores.grasa,
             )
         }
 
         if (targetKcal > 0.0 && remaining != null && (remaining.remainingKcal > 0.0 || remaining.remainingProtein > 0.0 || remaining.remainingCarbs > 0.0 || remaining.remainingFat > 0.0)) {
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
-            CaloTonalButton(
-                onClick = onNavigateToMacroTetris,
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
+            MiBoton(
+                texto = stringResource(R.string.daily_panel_adjust_with_tetris),
+                alPulsar = onNavigateToMacroTetris,
+                tipo = TipoBoton.Secundario,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_macro_tetris),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(CaloSpacing.Space2))
-                Text(
-                    text = stringResource(R.string.daily_panel_adjust_with_tetris),
-                    style = CaloTextStyles.ButtonLabel,
-                )
-            }
+            )
         }
     }
 }
@@ -824,10 +821,14 @@ private fun MealsGroupedCard(
     onAddFoodClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    CaloGroupedCard(modifier = modifier) {
+    val colores = LocalColores.current
+    MiTarjeta(modifier = modifier) {
         sections.forEachIndexed { index, section ->
             if (index > 0) {
-                CaloInsetDivider()
+                HorizontalDivider(
+                    color = colores.linea,
+                    thickness = 1.dp,
+                )
             }
             MealListRow(
                 section = section,
@@ -854,7 +855,8 @@ private fun MealListRow(
     onAddFoodClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     val mealTitle = if (section.isUnassigned) stringResource(R.string.unassigned_meal_name) else section.name
     val hasEntries = section.summary.isNotEmpty() || section.totalKcal > 0.0
     val summaryText = section.summary.ifEmpty { stringResource(R.string.daily_panel_empty_meal) }
@@ -864,22 +866,21 @@ private fun MealListRow(
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clickable(role = Role.Button, onClick = onRowClick)
-            .padding(horizontal = CaloSpacing.Space4, vertical = CaloSpacing.Space3),
+            .padding(vertical = Tokens.espacioFila),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.espacioEntreMacros),
     ) {
-        // 40 dp circular avatar (brand-soft + brand-ink when logged; surface-2 + ink-muted when empty)
         Box(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(if (hasEntries) colors.brandSoft else colors.surface2),
+                .background(if (hasEntries) colores.accionSuave else colores.tarjetaInterior),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 painter = painterResource(mealIconForId(section.mealId)),
                 contentDescription = null,
-                tint = if (hasEntries) colors.brandInk else colors.inkMuted,
+                tint = if (hasEntries) colores.accionSobreSuave else colores.textoSecundario,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -891,20 +892,20 @@ private fun MealListRow(
             ) {
                 Text(
                     text = mealTitle,
-                    style = CaloTextStyles.BodyL.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.ink,
+                    style = tipografia.fila,
+                    color = colores.texto,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (section.isInactive) {
                     Surface(
-                        color = colors.surface2,
-                        shape = CaloShapes.Pill,
+                        color = colores.tarjetaInterior,
+                        shape = RoundedCornerShape(Tokens.radioPildora),
                     ) {
                         Text(
                             text = stringResource(R.string.settings_meal_inactive_badge),
-                            style = CaloTextStyles.Caption,
-                            color = colors.statusAlert,
+                            style = tipografia.minimo,
+                            color = colores.error,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
@@ -912,8 +913,8 @@ private fun MealListRow(
             }
             Text(
                 text = summaryText,
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -923,24 +924,29 @@ private fun MealListRow(
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = NumberFormatHelper.formatInteger(section.totalKcal.roundToInt()),
-                    style = CaloTextStyles.MetricM.copy(fontSize = 17.sp, lineHeight = 22.sp),
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
                 Text(
                     text = stringResource(R.string.daily_panel_kcal_label),
-                    style = CaloTextStyles.Caption,
-                    color = colors.inkMuted,
+                    style = tipografia.minimo,
+                    color = colores.textoSecundario,
                 )
             }
         }
 
-        CaloCircleIconButton(
-            iconRes = R.drawable.ic_add,
-            contentDescription = stringResource(R.string.daily_panel_meal_add_food_description, mealTitle),
-            containerColor = colors.brandSoft,
-            contentColor = colors.brandInk,
-            onClick = onAddFoodClick,
-        )
+        MiBotonRedondo(
+            descripcionDeContenido = stringResource(R.string.daily_panel_meal_add_food_description, mealTitle),
+            alPulsar = onAddFoodClick,
+            esPrincipal = false,
+        ) { colorIcono ->
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+                tint = colorIcono,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -953,32 +959,30 @@ private fun QuickLogSuggestionsSection(
     onSuggestionLongPressed: (QuickLogSuggestion) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
-    CaloCard(modifier = modifier) {
-        Text(
-            text = stringResource(R.string.daily_panel_quick_log_title),
-            style = CaloTextStyles.TitleM,
-            color = colors.ink,
-        )
-        Spacer(modifier = Modifier.height(2.dp))
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
+    MiTarjeta(
+        modifier = modifier,
+        titulo = stringResource(R.string.daily_panel_quick_log_title),
+    ) {
         Text(
             text = "$currentSlotMealName · ${stringResource(R.string.daily_panel_quick_log_subtitle)}",
-            style = CaloTextStyles.BodyM,
-            color = colors.inkMuted,
+            style = tipografia.secundario,
+            color = colores.textoSecundario,
         )
-        Spacer(modifier = Modifier.height(CaloSpacing.Space3))
+        Spacer(modifier = Modifier.height(Tokens.espacioFila))
 
         if (suggestions.isEmpty()) {
             Text(
                 text = stringResource(R.string.daily_panel_quick_log_empty),
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
         } else {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
-                verticalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
+                verticalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 suggestions.forEach { suggestion ->
                     QuickLogChip(
@@ -1000,35 +1004,37 @@ private fun QuickLogChip(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
+    val shape = RoundedCornerShape(Tokens.radioSugerencia)
     Surface(
         modifier = modifier
-            .heightIn(min = CaloSpacing.Space12)
-            .clip(CaloShapes.Pill)
+            .heightIn(min = Tokens.medidaZonaTactil)
+            .clip(shape)
             .combinedClickable(
                 role = Role.Button,
                 onClick = onTap,
                 onLongClick = onLongPress,
             ),
-        shape = CaloShapes.Pill,
-        color = colors.surface2,
-        contentColor = colors.ink,
+        shape = shape,
+        color = colores.tarjetaInterior,
+        contentColor = colores.texto,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = CaloSpacing.Space4, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = Tokens.espacioCampoHorizontal, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = suggestion.productName,
-                style = CaloTextStyles.Label,
-                color = colors.ink,
+                style = tipografia.textoMedio,
+                color = colores.texto,
             )
             Spacer(modifier = Modifier.width(6.dp))
             val unitLabel = if (suggestion.isLiquid) "ml" else "g"
             Text(
                 text = "${NumberFormatHelper.formatDecimal(suggestion.defaultGrams)} $unitLabel",
-                style = CaloTextStyles.Caption,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
         }
     }
@@ -1043,13 +1049,15 @@ private fun StepsCard(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     val stepsGoal = 10_000f
     val progress = (steps / stepsGoal).coerceIn(0f, 1f)
 
-    CaloCard(
-        modifier = modifier,
-        onClick = onEdit,
+    MiTarjeta(
+        modifier = modifier
+            .clip(RoundedCornerShape(Tokens.radioTarjeta))
+            .clickable(role = Role.Button, onClick = onEdit),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1058,12 +1066,12 @@ private fun StepsCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_steps),
                     contentDescription = null,
-                    tint = colors.activity,
+                    tint = colores.enObjetivo,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
@@ -1072,50 +1080,50 @@ private fun StepsCard(
                     } else {
                         stringResource(R.string.panel_steps_title)
                     },
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space1),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioBarraRelleno),
             ) {
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier.size(CaloSpacing.Space12),
+                    modifier = Modifier.size(Tokens.medidaZonaTactil),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
                         contentDescription = stringResource(R.string.panel_steps_manual_edit_action),
-                        tint = colors.inkMuted,
+                        tint = colores.textoSecundario,
                     )
                 }
                 if (isSyncEnabled) {
                     IconButton(
                         onClick = onRefresh,
-                        modifier = Modifier.size(CaloSpacing.Space12),
+                        modifier = Modifier.size(Tokens.medidaZonaTactil),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_repeat),
                             contentDescription = stringResource(R.string.panel_steps_sync_action),
-                            tint = colors.inkMuted,
+                            tint = colores.textoSecundario,
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(CaloSpacing.Space3))
+        Spacer(modifier = Modifier.height(Tokens.espacioFila))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space4),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.espacioDentroDeTarjeta),
         ) {
             CaloMiniRing(
                 progress = progress,
-                color = colors.activity,
+                color = colores.enObjetivo,
                 size = 40.dp,
                 strokeWidth = 5.dp,
             )
@@ -1124,19 +1132,19 @@ private fun StepsCard(
                 if (steps > 0) {
                     Text(
                         text = NumberFormatHelper.formatInteger(steps),
-                        style = CaloTextStyles.MetricL,
-                        color = colors.ink,
+                        style = tipografia.tituloDePantalla,
+                        color = colores.texto,
                     )
                     Text(
                         text = stringResource(R.string.ds_steps_goal_subtitle),
-                        style = CaloTextStyles.BodyM,
-                        color = colors.inkMuted,
+                        style = tipografia.secundario,
+                        color = colores.textoSecundario,
                     )
                 } else {
                     Text(
                         text = stringResource(R.string.panel_steps_no_data),
-                        style = CaloTextStyles.BodyM,
-                        color = colors.inkMuted,
+                        style = tipografia.secundario,
+                        color = colores.textoSecundario,
                     )
                 }
             }
@@ -1154,8 +1162,29 @@ private fun ManualStepsDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
+    val campoEstado = rememberTextFieldState(initialText = stepsText)
+    val textoActual by rememberUpdatedState(stepsText)
+    val alCambiarActual by rememberUpdatedState(onStepsChanged)
+
+    LaunchedEffect(stepsText) {
+        if (campoEstado.text.toString() != stepsText) {
+            campoEstado.setTextAndPlaceCursorAtEnd(stepsText)
+        }
+    }
+
+    LaunchedEffect(campoEstado) {
+        snapshotFlow { campoEstado.text.toString() }.collectLatest { nuevoTexto ->
+            if (nuevoTexto != textoActual) {
+                alCambiarActual(nuevoTexto)
+            }
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colores.tarjeta,
         title = {
             Text(
                 text = if (isToday) {
@@ -1163,37 +1192,36 @@ private fun ManualStepsDialog(
                 } else {
                     stringResource(R.string.panel_steps_edit_dialog_title)
                 },
-                style = CaloTextStyles.TitleL,
+                style = tipografia.tituloDeTarjeta,
+                color = colores.texto,
             )
         },
         text = {
             Column(modifier = modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    value = stepsText,
-                    onValueChange = onStepsChanged,
-                    label = { Text(text = stringResource(R.string.panel_steps_edit_dialog_label)) },
-                    placeholder = { Text(text = stringResource(R.string.panel_steps_edit_dialog_placeholder)) },
-                    isError = errorText != null,
-                    supportingText = errorText?.let { { Text(text = it) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    shape = CaloShapes.Block,
+                MiCampo(
+                    etiqueta = stringResource(R.string.panel_steps_edit_dialog_label),
+                    estado = campoEstado,
+                    ejemplo = stringResource(R.string.panel_steps_edit_dialog_placeholder),
+                    error = errorText,
+                    opcionesDeTeclado = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
-            CaloPrimaryButton(
-                onClick = onConfirm,
-                enabled = stepsText.isNotBlank() && errorText == null,
-            ) {
-                Text(text = stringResource(R.string.panel_steps_edit_dialog_save))
-            }
+            MiBoton(
+                texto = stringResource(R.string.panel_steps_edit_dialog_save),
+                alPulsar = onConfirm,
+                tipo = TipoBoton.Principal,
+                estaActivo = stepsText.isNotBlank() && errorText == null,
+            )
         },
         dismissButton = {
-            CaloTextActionButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.panel_steps_edit_dialog_cancel))
-            }
+            MiBoton(
+                texto = stringResource(R.string.panel_steps_edit_dialog_cancel),
+                alPulsar = onDismiss,
+                tipo = TipoBoton.Texto,
+            )
         },
     )
 }
@@ -1205,35 +1233,39 @@ private fun WeeklyTdeeProposalCard(
     onRejectProposal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
-    CaloInsightCard(
-        kicker = stringResource(R.string.tdee_card_title),
-        kickerIconRes = R.drawable.ic_lightbulb,
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
+    MiTarjeta(
         modifier = modifier,
+        titulo = stringResource(R.string.tdee_card_title),
     ) {
         Text(
             text = proposal.explanation,
-            style = CaloTextStyles.BodyL,
-            color = colors.ink,
+            style = tipografia.texto,
+            color = colores.texto,
         )
         Text(
             text = proposal.disclaimer,
-            style = CaloTextStyles.Caption,
-            color = colors.inkMuted,
+            style = tipografia.minimo,
+            color = colores.textoSecundario,
         )
-        Spacer(modifier = Modifier.height(CaloSpacing.Space1))
+        Spacer(modifier = Modifier.height(Tokens.espacioBarraRelleno))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CaloTextActionButton(onClick = onRejectProposal) {
-                Text(text = stringResource(R.string.tdee_card_reject_action))
-            }
-            Spacer(modifier = Modifier.width(CaloSpacing.Space2))
-            CaloPrimaryButton(onClick = onAcceptProposal) {
-                Text(text = stringResource(R.string.tdee_card_accept_action))
-            }
+            MiBoton(
+                texto = stringResource(R.string.tdee_card_reject_action),
+                alPulsar = onRejectProposal,
+                tipo = TipoBoton.Texto,
+            )
+            Spacer(modifier = Modifier.width(Tokens.espacioFila))
+            MiBoton(
+                texto = stringResource(R.string.tdee_card_accept_action),
+                alPulsar = onAcceptProposal,
+                tipo = TipoBoton.Principal,
+            )
         }
     }
 }
@@ -1244,28 +1276,15 @@ private fun BackupNoticeCard(
     onNavigateToSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
-    CaloInsightCard(
-        kicker = stringResource(R.string.backup_notice_title),
-        kickerIconRes = R.drawable.ic_info,
+    MiAvisoEnSitio(
+        mensaje = stringResource(
+            if (isNeverDone) R.string.backup_notice_never else R.string.backup_notice_overdue,
+        ),
         modifier = modifier,
-    ) {
-        Text(
-            text = stringResource(
-                if (isNeverDone) R.string.backup_notice_never else R.string.backup_notice_overdue,
-            ),
-            style = CaloTextStyles.BodyM,
-            color = colors.ink,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            CaloTextActionButton(onClick = onNavigateToSettings) {
-                Text(text = stringResource(R.string.backup_notice_action))
-            }
-        }
-    }
+        tipo = TipoAvisoEnSitio.Advertencia,
+        textoAccion = stringResource(R.string.backup_notice_action),
+        alPulsarAccion = onNavigateToSettings,
+    )
 }
 
 @Composable
@@ -1278,8 +1297,9 @@ private fun SupplementsTodayCard(
     onManageSupplements: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
-    CaloCard(modifier = modifier) {
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
+    MiTarjeta(modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1289,51 +1309,47 @@ private fun SupplementsTodayCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_pill),
                     contentDescription = null,
                     modifier = Modifier.size(22.dp),
-                    tint = colors.fat,
+                    tint = colores.grasa,
                 )
                 Text(
                     text = stringResource(R.string.supplements_today_card_title),
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
             }
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = stringResource(R.string.supplements_action),
                 modifier = Modifier.size(20.dp),
-                tint = colors.inkMuted,
+                tint = colores.textoSecundario,
             )
         }
 
-        Spacer(modifier = Modifier.height(CaloSpacing.Space3))
+        Spacer(modifier = Modifier.height(Tokens.espacioEntreMacros))
 
         if (!hasConfiguredSupplements) {
             Text(
                 text = stringResource(R.string.supplements_empty_title),
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
-            Spacer(modifier = Modifier.height(CaloSpacing.Space3))
-            CaloTonalButton(onClick = onManageSupplements) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.supplements_add_action))
-            }
+            Spacer(modifier = Modifier.height(Tokens.espacioEntreMacros))
+            MiBoton(
+                texto = stringResource(R.string.supplements_add_action),
+                alPulsar = onManageSupplements,
+                tipo = TipoBoton.Secundario,
+            )
         } else if (doses.isEmpty()) {
             Text(
                 text = stringResource(R.string.supplement_today_empty),
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
         } else {
             val allTaken = doses.all { it.isTaken }
@@ -1341,14 +1357,14 @@ private fun SupplementsTodayCard(
                 CaloStatusChip(
                     label = stringResource(R.string.supplement_today_all_taken),
                     level = CaloStatusLevel.GOOD,
-                    modifier = Modifier.padding(bottom = CaloSpacing.Space2),
+                    modifier = Modifier.padding(bottom = Tokens.espacioFila),
                 )
             }
 
             doses.forEachIndexed { index, dose ->
                 if (index > 0) {
                     HorizontalDivider(
-                        color = colors.outline,
+                        color = colores.linea,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 6.dp),
                     )
@@ -1363,23 +1379,23 @@ private fun SupplementsTodayCard(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                            horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
                         ) {
                             Text(
                                 text = dose.scheduledTime.toString(),
-                                style = CaloTextStyles.Label,
-                                color = colors.brandInk,
+                                style = tipografia.textoMedio,
+                                color = colores.accionSobreSuave,
                             )
                             Text(
                                 text = dose.supplement.name,
-                                style = CaloTextStyles.BodyL.copy(fontWeight = FontWeight.SemiBold),
-                                color = colors.ink,
+                                style = tipografia.fila,
+                                color = colores.texto,
                             )
                         }
                         Text(
                             text = "${NumberFormatHelper.formatDecimal(dose.supplement.doseAmount)} ${dose.supplement.doseUnit}",
-                            style = CaloTextStyles.BodyM,
-                            color = colors.inkMuted,
+                            style = tipografia.secundario,
+                            color = colores.textoSecundario,
                         )
                     }
 
@@ -1388,55 +1404,21 @@ private fun SupplementsTodayCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(
-                                modifier = Modifier
-                                    .heightIn(min = 36.dp)
-                                    .clip(CaloShapes.Pill)
-                                    .clickable(role = Role.Button) { onMarkSkipped(dose) },
-                                shape = CaloShapes.Pill,
-                                color = colors.surface2,
-                                contentColor = colors.ink,
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.supplement_mark_skipped_action),
-                                        style = CaloTextStyles.Caption.copy(fontWeight = FontWeight.SemiBold),
-                                    )
-                                }
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .heightIn(min = 36.dp)
-                                    .clip(CaloShapes.Pill)
-                                    .clickable(role = Role.Button) { onMarkTaken(dose) },
-                                shape = CaloShapes.Pill,
-                                color = colors.brandSoft,
-                                contentColor = colors.brandInk,
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = stringResource(R.string.supplement_mark_taken_action),
-                                        style = CaloTextStyles.Caption.copy(fontWeight = FontWeight.SemiBold),
-                                    )
-                                }
-                            }
+                            MiBoton(
+                                texto = stringResource(R.string.supplement_mark_skipped_action),
+                                alPulsar = { onMarkSkipped(dose) },
+                                tipo = TipoBoton.Texto,
+                            )
+                            MiBoton(
+                                texto = stringResource(R.string.supplement_mark_taken_action),
+                                alPulsar = { onMarkTaken(dose) },
+                                tipo = TipoBoton.Secundario,
+                            )
                         }
                     } else if (dose.isTaken) {
                         Box(
                             modifier = Modifier
-                                .clip(CaloShapes.Pill)
+                                .clip(RoundedCornerShape(Tokens.radioPildora))
                                 .clickable(role = Role.Button) { onUndo(dose) },
                         ) {
                             CaloStatusChip(
@@ -1447,7 +1429,7 @@ private fun SupplementsTodayCard(
                     } else if (dose.isSkipped) {
                         Box(
                             modifier = Modifier
-                                .clip(CaloShapes.Pill)
+                                .clip(RoundedCornerShape(Tokens.radioPildora))
                                 .clickable(role = Role.Button) { onUndo(dose) },
                         ) {
                             CaloStatusChip(
@@ -1476,70 +1458,71 @@ private fun EnergyExpenditureCard(
     onUseFormulaAsGoalProposal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     if (uiState.isProfileIncomplete) {
-        CaloCard(modifier = modifier) {
+        MiTarjeta(modifier = modifier) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_person),
                     contentDescription = null,
-                    tint = colors.brand,
+                    tint = colores.accion,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
                     text = stringResource(R.string.expenditure_card_incomplete_title),
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
             }
-            Spacer(modifier = Modifier.height(CaloSpacing.Space2))
+            Spacer(modifier = Modifier.height(Tokens.espacioFila))
             Text(
                 text = stringResource(R.string.expenditure_card_incomplete_desc),
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
-            CaloTonalButton(
-                onClick = onNavigateToSettings,
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
+            MiBoton(
+                texto = stringResource(R.string.expenditure_card_complete_action),
+                alPulsar = onNavigateToSettings,
+                tipo = TipoBoton.Secundario,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.expenditure_card_complete_action))
-            }
+            )
         }
     } else if (uiState.isWeightMissingForExpenditure) {
-        CaloCard(modifier = modifier) {
+        MiTarjeta(modifier = modifier) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_scale),
                     contentDescription = null,
-                    tint = colors.weight,
+                    tint = colores.accion,
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
                     text = stringResource(R.string.expenditure_card_title),
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
             }
-            Spacer(modifier = Modifier.height(CaloSpacing.Space2))
+            Spacer(modifier = Modifier.height(Tokens.espacioFila))
             Text(
                 text = stringResource(R.string.expenditure_card_missing_weight_desc),
-                style = CaloTextStyles.BodyM,
-                color = colors.inkMuted,
+                style = tipografia.secundario,
+                color = colores.textoSecundario,
             )
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
-            CaloTonalButton(
-                onClick = onNavigateToWeight,
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
+            MiBoton(
+                texto = stringResource(R.string.expenditure_card_log_weight_action),
+                alPulsar = onNavigateToWeight,
+                tipo = TipoBoton.Secundario,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(text = stringResource(R.string.expenditure_card_log_weight_action))
-            }
+            )
         }
     } else if (uiState.energyExpenditureBreakdown != null) {
         val breakdown = uiState.energyExpenditureBreakdown
@@ -1554,7 +1537,7 @@ private fun EnergyExpenditureCard(
             ExpenditureDayView.AVERAGE -> breakdown.averageDay
         }
 
-        CaloCard(modifier = modifier) {
+        MiTarjeta(modifier = modifier) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1562,56 +1545,56 @@ private fun EnergyExpenditureCard(
             ) {
                 Row(
                     modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_person),
                         contentDescription = null,
-                        tint = colors.weight,
+                        tint = colores.accion,
                         modifier = Modifier.size(22.dp),
                     )
                     Column {
                         Text(
                             text = stringResource(R.string.expenditure_card_title),
-                            style = CaloTextStyles.TitleM,
-                            color = colors.ink,
+                            style = tipografia.tituloDeTarjeta,
+                            color = colores.texto,
                         )
                         Text(
                             text = stringResource(R.string.expenditure_card_subtitle),
-                            style = CaloTextStyles.Caption,
-                            color = colors.inkMuted,
+                            style = tipografia.minimo,
+                            color = colores.textoSecundario,
                         )
                     }
                 }
                 Surface(
-                    color = colors.surface2,
-                    contentColor = colors.inkMuted,
-                    shape = CaloShapes.Pill,
+                    color = colores.tarjetaInterior,
+                    contentColor = colores.textoSecundario,
+                    shape = RoundedCornerShape(Tokens.radioPildora),
                 ) {
                     Text(
                         text = stringResource(R.string.expenditure_card_theoretical_badge),
-                        style = CaloTextStyles.Caption,
+                        style = tipografia.minimo,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
 
-            // TDEE comparison block (surface-2, radius-m = 16 dp)
+            // TDEE comparison block (tarjetaInterior, radioSugerencia)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CaloShapes.Block)
-                    .background(colors.surface2)
-                    .padding(CaloSpacing.Space4),
+                    .clip(RoundedCornerShape(Tokens.radioSugerencia))
+                    .background(colores.tarjetaInterior)
+                    .padding(Tokens.espacioDentroDeTarjeta),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = stringResource(R.string.expenditure_comparison_title),
-                    style = CaloTextStyles.Label,
-                    color = colors.brandInk,
+                    style = tipografia.textoMedio,
+                    color = colores.accionSobreSuave,
                 )
                 val tdeeResult = uiState.tdeeCalculationResult
                 if (tdeeResult is TdeeCalculationResult.Success) {
@@ -1621,8 +1604,8 @@ private fun EnergyExpenditureCard(
                             NumberFormatHelper.formatDecimal(breakdown.averageDay.totalKcal),
                             NumberFormatHelper.formatDecimal(tdeeResult.tdeeKcal),
                         ),
-                        style = CaloTextStyles.BodyM,
-                        color = colors.ink,
+                        style = tipografia.secundario,
+                        color = colores.texto,
                     )
                 } else {
                     Text(
@@ -1630,25 +1613,25 @@ private fun EnergyExpenditureCard(
                             R.string.expenditure_comparison_formula_only,
                             NumberFormatHelper.formatDecimal(breakdown.averageDay.totalKcal),
                         ),
-                        style = CaloTextStyles.BodyM,
-                        color = colors.ink,
+                        style = tipografia.secundario,
+                        color = colores.texto,
                     )
                     Text(
                         text = stringResource(R.string.expenditure_comparison_insufficient_data),
-                        style = CaloTextStyles.Caption,
-                        color = colors.inkMuted,
+                        style = tipografia.minimo,
+                        color = colores.textoSecundario,
                     )
-                    Spacer(modifier = Modifier.height(CaloSpacing.Space1))
-                    CaloTonalButton(
-                        onClick = onUseFormulaAsGoalProposal,
+                    Spacer(modifier = Modifier.height(Tokens.espacioBarraRelleno))
+                    MiBoton(
+                        texto = stringResource(R.string.expenditure_use_as_initial_target_action),
+                        alPulsar = onUseFormulaAsGoalProposal,
+                        tipo = TipoBoton.Secundario,
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(R.string.expenditure_use_as_initial_target_action))
-                    }
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
 
             // Segmented tabs for Training / Rest / Average
             CaloSegmentedTabs(
@@ -1662,11 +1645,11 @@ private fun EnergyExpenditureCard(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Spacer(modifier = Modifier.height(CaloSpacing.Space4))
+            Spacer(modifier = Modifier.height(Tokens.espacioDentroDeTarjeta))
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(CaloSpacing.Space2),
+                verticalArrangement = Arrangement.spacedBy(Tokens.espacioFila),
             ) {
                 ExpenditureItemRow(
                     title = stringResource(R.string.expenditure_concept_bmr),
@@ -1714,9 +1697,9 @@ private fun EnergyExpenditureCard(
                 )
             }
 
-            Spacer(modifier = Modifier.height(CaloSpacing.Space3))
-            HorizontalDivider(color = colors.outline, thickness = 1.dp)
-            Spacer(modifier = Modifier.height(CaloSpacing.Space3))
+            Spacer(modifier = Modifier.height(Tokens.espacioEntreMacros))
+            HorizontalDivider(color = colores.linea, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(Tokens.espacioEntreMacros))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1725,21 +1708,21 @@ private fun EnergyExpenditureCard(
             ) {
                 Text(
                     text = stringResource(R.string.expenditure_total_label),
-                    style = CaloTextStyles.TitleM,
-                    color = colors.ink,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.texto,
                 )
                 Text(
                     text = "${NumberFormatHelper.formatDecimal(currentDay.totalKcal)} kcal",
-                    style = CaloTextStyles.MetricM,
-                    color = colors.brandInk,
+                    style = tipografia.tituloDeTarjeta,
+                    color = colores.accionSobreSuave,
                 )
             }
 
-            Spacer(modifier = Modifier.height(CaloSpacing.Space2))
+            Spacer(modifier = Modifier.height(Tokens.espacioFila))
             Text(
                 text = stringResource(R.string.expenditure_disclaimer),
-                style = CaloTextStyles.Caption,
-                color = colors.inkMuted,
+                style = tipografia.minimo,
+                color = colores.textoSecundario,
             )
         }
     }
@@ -1752,7 +1735,8 @@ private fun ExpenditureItemRow(
     kcalValue: Double,
     modifier: Modifier = Modifier,
 ) {
-    val colors = CaloTheme.colors
+    val colores = LocalColores.current
+    val tipografia = LocalTipografia.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1761,19 +1745,19 @@ private fun ExpenditureItemRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = CaloTextStyles.BodyM.copy(fontWeight = FontWeight.Medium),
-                color = colors.ink,
+                style = tipografia.secundarioMedio,
+                color = colores.texto,
             )
             Text(
                 text = subtitle,
-                style = CaloTextStyles.Caption,
-                color = colors.inkMuted,
+                style = tipografia.minimo,
+                color = colores.textoSecundario,
             )
         }
         Text(
             text = "${NumberFormatHelper.formatDecimal(kcalValue)} kcal",
-            style = CaloTextStyles.Label,
-            color = colors.ink,
+            style = tipografia.textoMedio,
+            color = colores.texto,
         )
     }
 }

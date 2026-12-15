@@ -1,6 +1,6 @@
 [versions]
 agp = "9.2.1"
-kotlin = "2.4.20"
+kotlin = "2.5.0"
 composeBom = "2026.09.00"
 coreKtx = "1.19.1"
 coreSplashscreen = "1.2.0"
@@ -23,6 +23,8 @@ mlkitText = "16.0.1"
 okhttp = "4.12.0"
 kotlinxSerialization = "1.11.0"
 healthConnect = "1.1.0"
+miUi = "0.1.0"
+kotlinMetadataJvm = "2.5.0"
 
 [libraries]
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camera" }
@@ -56,6 +58,8 @@ mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition"
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 androidx-health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
+mi-ui = { group = "mi", name = "ui", version.ref = "miUi" }
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlinMetadataJvm" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -6,10 +6,33 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import com.controlcal.app.ui.about.AboutScreen
+import com.controlcal.app.ui.components.AnimatedBottomNavBar
 import com.controlcal.app.ui.confirm.ProductConfirmationRoute
 import com.controlcal.app.ui.confirm.ProductConfirmationViewModel
 import com.controlcal.app.ui.debug.DebugFeatures
@@ -32,6 +55,11 @@ import com.controlcal.app.ui.settings.SettingsViewModel
 import com.controlcal.app.ui.tetris.MacroTetrisRoute
 import com.controlcal.app.ui.tetris.MacroTetrisViewModel
 import com.controlcal.app.ui.theme.ControlCalTheme
+import mi.ui.LocalColores
+import mi.ui.LocalMovimientoReducido
+import mi.ui.MiTema
+import mi.ui.PestanaNavegacion
+import mi.ui.Tokens
 import com.controlcal.app.ui.weight.WeightRoute
 import com.controlcal.app.ui.weight.WeightViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,7 +112,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ControlCalTheme {
+            MiTema {
+                ControlCalTheme {
                 val navigationState = rememberMainNavigationState()
                 var currentDestination by navigationState::currentDestination
                 var manualEntryBarcode by navigationState::manualEntryBarcode
@@ -198,7 +227,142 @@ class MainActivity : ComponentActivity() {
                     navigateBack()
                 }
 
-                when (currentDestination) {
+                val activeTabId = when (currentDestination) {
+                    MainDestination.DAILY_PANEL -> "hoy"
+                    MainDestination.PANTRY -> "despensa"
+                    MainDestination.WEIGHT -> "peso"
+                    MainDestination.SETTINGS -> "ajustes"
+                    else -> null
+                }
+                val outerContainerColor = if (currentDestination == MainDestination.DAILY_PANEL) {
+                    LocalColores.current.fondo
+                } else {
+                    MaterialTheme.colorScheme.background
+                }
+                val navTabs = listOf(
+                    PestanaNavegacion(
+                        id = "hoy",
+                        etiqueta = stringResource(R.string.daily_panel_today),
+                        icono = { colorIcono ->
+                            Icon(
+                                painter = painterResource(R.drawable.ic_fire),
+                                contentDescription = null,
+                                tint = colorIcono,
+                                modifier = Modifier.size(Tokens.medidaIconoDePestana),
+                            )
+                        },
+                    ),
+                    PestanaNavegacion(
+                        id = "despensa",
+                        etiqueta = stringResource(R.string.pantry_action),
+                        icono = { colorIcono ->
+                            Icon(
+                                painter = painterResource(R.drawable.ic_pantry),
+                                contentDescription = null,
+                                tint = colorIcono,
+                                modifier = Modifier.size(Tokens.medidaIconoDePestana),
+                            )
+                        },
+                    ),
+                    PestanaNavegacion(
+                        id = "peso",
+                        etiqueta = stringResource(R.string.nav_tab_weight),
+                        icono = { colorIcono ->
+                            Icon(
+                                painter = painterResource(R.drawable.ic_scale),
+                                contentDescription = null,
+                                tint = colorIcono,
+                                modifier = Modifier.size(Tokens.medidaIconoDePestana),
+                            )
+                        },
+                    ),
+                    PestanaNavegacion(
+                        id = "ajustes",
+                        etiqueta = stringResource(R.string.settings_action),
+                        icono = { colorIcono ->
+                            Icon(
+                                painter = painterResource(R.drawable.ic_settings),
+                                contentDescription = null,
+                                tint = colorIcono,
+                                modifier = Modifier.size(Tokens.medidaIconoDePestana),
+                            )
+                        },
+                    ),
+                )
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = outerContainerColor,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                    bottomBar = {
+                        if (activeTabId != null) {
+                            AnimatedBottomNavBar(
+                                pestanas = navTabs,
+                                activaId = activeTabId,
+                                alSeleccionar = { tabId ->
+                                    when (tabId) {
+                                        "hoy" -> {
+                                            dailyPanelViewModel.onSelectToday()
+                                            currentDestination = MainDestination.DAILY_PANEL
+                                        }
+                                        "despensa" -> {
+                                            if (currentDestination != MainDestination.PANTRY) {
+                                                pantryViewModel.loadProducts()
+                                                currentDestination = MainDestination.PANTRY
+                                            }
+                                        }
+                                        "peso" -> {
+                                            if (currentDestination != MainDestination.WEIGHT) {
+                                                weightViewModel.loadEntries()
+                                                currentDestination = MainDestination.WEIGHT
+                                            }
+                                        }
+                                        "ajustes" -> {
+                                            if (currentDestination != MainDestination.SETTINGS) {
+                                                settingsViewModel.loadSettings()
+                                                currentDestination = MainDestination.SETTINGS
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    },
+                ) { outerPadding ->
+                    val movimientoReducido = LocalMovimientoReducido.current
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(outerPadding)
+                            .consumeWindowInsets(outerPadding),
+                    ) {
+                        AnimatedContent(
+                            targetState = currentDestination,
+                            transitionSpec = {
+                                if (movimientoReducido) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    val fromTab = tabOrder(initialState)
+                                    val toTab = tabOrder(targetState)
+                                    if (fromTab != null && toTab != null && fromTab != toTab) {
+                                        val forward = toTab > fromTab
+                                        (slideInHorizontally(
+                                            animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                        ) { width -> if (forward) width / 6 else -width / 6 } +
+                                            fadeIn(animationSpec = tween(220))) togetherWith
+                                            (slideOutHorizontally(
+                                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                            ) { width -> if (forward) -width / 6 else width / 6 } +
+                                                fadeOut(animationSpec = tween(180)))
+                                    } else {
+                                        fadeIn(animationSpec = tween(200)) togetherWith
+                                            fadeOut(animationSpec = tween(150))
+                                    }
+                                }
+                            },
+                            label = "mainDestinationTransition",
+                        ) { targetDestination ->
+                            when (targetDestination) {
                     MainDestination.DAILY_PANEL -> {
                         DailyPanelRoute(
                             viewModel = dailyPanelViewModel,
@@ -641,7 +805,19 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                        }
+                    }
+                }
+            }
             }
         }
     }
+}
+
+private fun tabOrder(destination: MainDestination): Int? = when (destination) {
+    MainDestination.DAILY_PANEL -> 0
+    MainDestination.PANTRY -> 1
+    MainDestination.WEIGHT -> 2
+    MainDestination.SETTINGS -> 3
+    else -> null
 }
